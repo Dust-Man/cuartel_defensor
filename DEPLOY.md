@@ -23,7 +23,10 @@ Internet ──► :80 / :443  Nginx en el HOST (certbot / Let's Encrypt)
 - **Nginx** está instalado en el host con apt. Cada sitio tiene su archivo en
   `/etc/nginx/sites-available/` y un symlink en `sites-enabled/`.
 - **HTTPS:** certbot con el plugin de Nginx. La renovación es automática con el timer
-  `certbot.timer` y HTTP redirige a HTTPS.
+  `certbot.timer` y HTTP redirige a HTTPS. La cuenta de Let's Encrypt está registrada con el correo
+  del administrador, que recibe un aviso si algún certificado está por vencer.
+- **HSTS:** un año (`SECURE_HSTS_SECONDS=31536000`), **sin** `includeSubDomains`, para no forzar
+  HTTPS en otros subdominios de `chas.rocks`.
 - **Estáticos:** los sirve WhiteNoise desde el contenedor, con hash en el nombre y caché larga.
   Nginx solo hace de proxy y no comparte volúmenes con el contenedor.
 - **Contenedores:** todos usan `restart: unless-stopped` y rotación de logs (10 MB × 3). La app corre
@@ -162,12 +165,14 @@ install -d -o deploy -g deploy /srv/llaneros
 sudo -u deploy git clone https://github.com/Dust-Man/cuartel_defensor.git /srv/llaneros
 # .env con secretos generados en el servidor (ver .env.example), chmod 600
 sudo -u deploy /srv/llaneros/deploy.sh
-docker compose exec web python manage.py seed_llaneros     # datos base, sin --demo
-cp deploy/nginx/*.conf → sites-available, symlinks, nginx -t, reload
-certbot --nginx -d llaneros.chas.rocks --redirect
+docker compose exec web python manage.py seed_llaneros     # datos base, sin --demo (luego handles reales)
+cp deploy/nginx/*.conf → sites-available, symlinks (se quitó sites-enabled/default), nginx -t, reload
+certbot --nginx -d llaneros.chas.rocks --redirect -m <correo> --agree-tos
+# HSTS se activó en .env después de tener el certificado (antes estaba en 0)
 install -m 755 deploy/backup.sh /usr/local/sbin/llaneros-backup
 install -m 644 deploy/cron.d/llaneros-backup /etc/cron.d/llaneros-backup
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable
+fallocate -l 2G /swapfile …   # swap de 2 GB en /etc/fstab, vm.swappiness=10
 ```
 
 ## Seguridad: pendiente de decidir
