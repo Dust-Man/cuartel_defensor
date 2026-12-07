@@ -11,6 +11,10 @@ PostgreSQL en producción · WhiteNoise · gunicorn · cron.
 ```
 cuartel_defensor/
 ├── README.md
+├── DEPLOY.md                 despliegue en el VPS (Docker Compose + Nginx)
+├── docker-compose.yml        servicios web, cron y db (prefijo "llaneros")
+├── deploy.sh                 actualizar producción con un comando
+├── deploy/                   plantillas de Nginx, respaldo y cron del host
 └── cuartel/                   ← proyecto Django (aquí está manage.py)
     ├── cuartel/               settings, urls, formatos de fecha/número
     ├── llaneros/              la app
@@ -21,7 +25,8 @@ cuartel_defensor/
     │   ├── templatetags/      muñecos SVG dibujados a mano
     │   ├── static/llaneros/   CSS, dibujo.js, rough.js y htmx (vendorizados)
     │   └── tests/             pruebas (pytest)
-    ├── deploy/                ejemplos de cron y systemd
+    ├── Dockerfile             imagen de producción (gunicorn, usuario no root)
+    ├── scripts/sync_loop.sh   bucle de sync_codeforces del contenedor cron
     ├── requirements.txt       dependencias de producción
     ├── requirements-dev.txt   + pytest
     ├── Procfile               para Railway, Render o Heroku
@@ -232,24 +237,11 @@ no sirve cuando son contenedores separados.
    - Las mismas variables.
 4. Desde el **Shell** del web service: `python manage.py createsuperuser`.
 
-### VPS (gunicorn + nginx + cron)
+### VPS con Docker Compose (producción actual)
 
-```bash
-sudo mkdir -p /srv/llaneros && cd /srv/llaneros   # clona aquí el repositorio
-python3 -m venv .venv && .venv/bin/pip install -r cuartel/requirements.txt
-cd cuartel && cp .env.example .env                # DEBUG=0, SECRET_KEY, ALLOWED_HOSTS, DATABASE_URL…
-../.venv/bin/python manage.py migrate
-../.venv/bin/python manage.py collectstatic --noinput
-../.venv/bin/python manage.py createsuperuser
-../.venv/bin/python manage.py seed_llaneros
-```
-
-- **gunicorn como servicio:** usa `deploy/llaneros.service`, copiándolo a `/etc/systemd/system/` y
-  luego `systemctl enable --now llaneros`.
-- **nginx:** como proxy hacia `127.0.0.1:8000`. Debe mandar el encabezado
-  `X-Forwarded-Proto $scheme` y tener HTTPS, por ejemplo con certbot.
-- **Sincronización:** agrega las líneas de `deploy/crontab.example` con `crontab -e`: cada 10 minutos
-  la incremental y una vez al día la completa.
+El sitio corre en https://llaneros.chas.rocks con Docker Compose (`web`, `cron`, `db`) detrás de
+Nginx en el host. La arquitectura, el puerto asignado, cómo actualizar (`./deploy.sh`), los logs,
+los respaldos y cómo agregar otros proyectos al mismo VPS están en **[DEPLOY.md](DEPLOY.md)**.
 
 ## Notas de diseño
 

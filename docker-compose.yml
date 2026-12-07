@@ -1,0 +1,72 @@
+# Centro de Entrenamiento de los Llaneros: producción con Docker Compose.
+# Nginx vive en el host (compartido con otros proyectos) y hace proxy a 127.0.0.1:${WEB_PORT}.
+# Todo lleva el prefijo "llaneros" para no chocar con otros proyectos del VPS.
+name: llaneros
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-app: &app
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://llaneros:${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}@db:5432/llaneros
+  depends_on:
+    db:
+      condition: service_healthy
+  networks: [llaneros-net]
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  web:
+    <<: *app
+    build:
+      context: ./cuartel
+    image: llaneros-web:latest
+    container_name: llaneros-web
+    ports:
+      # Solo en localhost: Docker se salta ufw, así que nunca publicar en 0.0.0.0.
+      - "127.0.0.1:${WEB_PORT:-8001}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  cron:
+    <<: *app
+    image: llaneros-web:latest
+    pull_policy: never
+    container_name: llaneros-cron
+    command: ["sh", "scripts/sync_loop.sh"]
+
+  db:
+    image: postgres:17
+    container_name: llaneros-db
+    environment:
+      POSTGRES_DB: llaneros
+      POSTGRES_USER: llaneros
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    volumes:
+      - llaneros-pgdata:/var/lib/postgresql/data
+    # Sin "ports": la base solo es accesible dentro de la red llaneros-net.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U llaneros -d llaneros"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [llaneros-net]
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  llaneros-pgdata:
+    name: llaneros-pgdata
+
+networks:
+  llaneros-net:
+    name: llaneros-net

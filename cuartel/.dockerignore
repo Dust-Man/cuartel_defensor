@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+*.sqlite3
+staticfiles/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+llaneros/tests/
+Procfile

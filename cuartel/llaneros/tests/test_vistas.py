@@ -56,3 +56,10 @@ def test_contest_manual_tiene_prioridad():
 
     ContestManual.objects.update(activo=False)
     assert proximo_contest()["nombre"] == "CF Round"
+
+
+def test_health(client):
+    respuesta = client.get("/health/")
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"status": "ok"}
+    assert "no-cache" in respuesta["Cache-Control"]

@@ -126,6 +126,8 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    # /health/ se consulta desde el propio servidor por HTTP (deploy.sh, Docker).
+    SECURE_REDIRECT_EXEMPT = [r"^health/$"]
     # HSTS: actívalo (p. ej. 31536000) solo cuando todo el dominio sirva HTTPS.
     SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "0"))
 

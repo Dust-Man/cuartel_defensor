@@ -1,0 +1,4 @@
+# /etc/cron.d/llaneros-backup — respaldo diario de Postgres (09:00 UTC = 03:00 CDMX).
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+0 9 * * * root /usr/local/sbin/llaneros-backup >> /var/log/llaneros-backup.log 2>&1

@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from django.db import connection
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -14,6 +16,17 @@ DIAS_AUTORREPORTE = 7
 DIAS_HISTORIAL_JUECES = 30
 
 PANEL = "llaneros/panel.html"
+
+
+@never_cache
+def health(request):
+    """Verificación ligera para deploy.sh, Docker y monitoreo: ¿responde Django y la base?"""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except Exception:
+        return JsonResponse({"status": "error", "db": False}, status=503)
+    return JsonResponse({"status": "ok"})
 
 
 def panel_publico(request):
