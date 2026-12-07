@@ -1,0 +1,16 @@
+{% extends "llaneros/panel/base_panel.html" %}
+
+{% block titulo_panel %}Entrar{% endblock %}
+
+{% block contenido_panel %}
+<section class="tarjeta-panel login" data-rough="caja" data-seed="login">
+  <h2 class="titulo-seccion">Entrar</h2>
+  {% if form.errors %}<p class="rojo">Usuario o contraseña incorrectos.</p>{% endif %}
+  <form method="post" class="form-columna">
+    {% csrf_token %}
+    {% for campo in form %}{% include "llaneros/panel/_crud.html#campo" %}{% endfor %}
+    <input type="hidden" name="next" value="{{ next|default:'/panel/' }}">
+    <div class="botones"><button type="submit">Entrar</button></div>
+  </form>
+</section>
+{% endblock %}

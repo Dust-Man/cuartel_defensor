@@ -1,0 +1,8 @@
+# Sincronización de Codeforces para un VPS (edita con `crontab -e`).
+# Ajusta las rutas; el .env del proyecto se carga solo (python-dotenv).
+#
+# Cada 10 minutos: sincronización incremental (solo envíos nuevos).
+*/10 * * * * cd /srv/llaneros/cuartel && /srv/llaneros/.venv/bin/python manage.py sync_codeforces >> /var/log/llaneros-sync.log 2>&1
+#
+# Una vez al día (4:30 a. m. del servidor): descarga completa, por si hubo rejuzgados.
+30 4 * * * cd /srv/llaneros/cuartel && /srv/llaneros/.venv/bin/python manage.py sync_codeforces --completo >> /var/log/llaneros-sync.log 2>&1

@@ -1,0 +1,23 @@
+{% extends "llaneros/base.html" %}
+
+{% block titulo %}Temas de la semana · Llaneros de la UAH{% endblock %}
+
+{% block contenido %}
+<main class="hoja">
+  <p class="nota"><a href="{% url 'panel_publico' %}">← Volver al panel</a></p>
+  <h1 class="titulo-seccion">Temas de la Semana</h1>
+  {% for tema in temas %}
+  <section class="tema-historial">
+    <p class="tema__nombre">{{ tema.nombre }} <span class="nota nota--chica">semana del {{ tema.semana_inicio|date:"j \d\e F \d\e Y" }}</span></p>
+    {% if tema.notas %}<p>{{ tema.notas|linebreaksbr }}</p>{% endif %}
+    <ul class="recursos">
+      {% for r in tema.recursos.all %}
+      <li><a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.titulo }}</a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% empty %}
+  <p class="nota">Todavía no hay temas registrados.</p>
+  {% endfor %}
+</main>
+{% endblock %}

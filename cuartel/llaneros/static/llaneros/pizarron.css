@@ -1,0 +1,374 @@
+/* Pizarrón blanco: todo parece dibujado con plumón. */
+
+:root {
+  --tinta: #2b2b2b;
+  --tinta-suave: #6b6b6b;
+  --azul: #1c7ed6;
+  --verde: #2f7d1f;
+  --rojo: #d6336c;
+  --papel: #fdfdfb;
+  --letra: "Architects Daughter", "Patrick Hand", "Comic Sans MS", cursive;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 17px; }
+
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--letra);
+  line-height: 1.25;
+}
+
+h1, h2, h3, p, ul, dl { margin: 0; }
+h1, h2, h3 { font-weight: 400; }
+
+a { color: inherit; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+a:hover { color: var(--azul); }
+a[data-rough="subrayado"] { text-decoration: none; display: inline-block; padding-bottom: 4px; }
+
+.azul { color: var(--azul); }
+.verde { color: var(--verde); }
+.rojo { color: var(--rojo); }
+.nota { color: var(--tinta-suave); }
+.nota--chica { font-size: .8rem; }
+
+.hoja {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.6rem 2rem 3rem;
+}
+
+/* --- Encabezado ---------------------------------------------------------- */
+.encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+.titulo-principal { font-size: clamp(1.8rem, 2.6vw, 2.25rem); letter-spacing: .02em; }
+.relojes { font-size: 1.15rem; white-space: nowrap; padding-top: .2rem; }
+.reloj { display: inline-block; min-width: 3.2em; margin-left: .6em; font-variant-numeric: tabular-nums; }
+
+.objetivo { font-size: 1.9rem; margin: .4rem 0 1.4rem .5rem; }
+
+.titulo-seccion {
+  color: var(--azul);
+  font-size: 2.1rem;
+  margin: 2.2rem 0 .6rem;
+}
+
+/* --- Tarjetas ------------------------------------------------------------ */
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 2.5rem 3.5rem;
+  padding: .8rem .5rem;
+}
+.tarjeta {
+  position: relative;
+  padding: .9rem 1.1rem 1.1rem;
+  max-width: 330px;
+  width: 100%;
+  justify-self: center;
+}
+.tarjeta__nombre { font-size: 1.45rem; line-height: 1.1; padding-right: 1.6rem; }
+.tarjeta__handle { font-size: 1.05rem; white-space: nowrap; }
+.rating { font-weight: 700; }
+.tarjeta__marca { position: absolute; top: -18px; right: -18px; width: 42px; height: 42px; }
+.tarjeta__muneco { display: flex; justify-content: center; margin: .2rem 0 .3rem; }
+.muneco { width: 118px; height: 148px; overflow: visible; }
+
+.stats { font-size: 1.1rem; }
+.stats div { display: flex; gap: .35em; }
+.stats dd { margin: 0; }
+.stats--alcumus { margin-top: .4rem; padding-top: .3rem; border-top: 1px dashed #bbb; }
+
+.ritmos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 4rem;
+  font-size: 1.35rem;
+  margin: 1.4rem 0 .2rem .5rem;
+}
+.ritmos strong { font-weight: 700; }
+.integrantes > .nota--chica { margin-left: .5rem; }
+
+/* --- Carrera ------------------------------------------------------------- */
+.pista-grid {
+  --ancho-nombre: 5.2rem;
+  --ancho-meta: 8rem;
+  position: relative;
+  padding-right: var(--ancho-meta);
+  padding-top: 1.2rem;
+}
+.pista-grid__newbie {
+  position: absolute;
+  top: -.2rem;
+  left: var(--ancho-nombre);
+  color: var(--tinta-suave);
+  font-size: 1.05rem;
+}
+.pista-grid__meta {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: var(--ancho-meta);
+  text-align: center;
+  font-size: 2.3rem;
+}
+.carril { display: flex; align-items: center; height: 66px; }
+.carril__nombre {
+  width: var(--ancho-nombre);
+  flex: none;
+  font-size: 1.15rem;
+  transform: rotate(-7deg);
+  transform-origin: left center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.carril__pista { position: relative; flex: 1; height: 100%; }
+/* Línea de meta: un trazo verde vertical que cruza todos los carriles */
+.carril__pista::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: 0;
+  bottom: 0;
+  border-right: 3px solid var(--verde);
+  border-radius: 40% 10% 60% 20%;
+  opacity: .8;
+}
+.corredor {
+  position: absolute;
+  top: 50%;
+  width: 58px;
+  height: 58px;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+.corredor--llego { width: 76px; height: 76px; z-index: 2; }
+.corredor--llego .corredor__rating { bottom: -.6rem; }
+.corredor .carita { width: 100%; height: 100%; overflow: visible; background: radial-gradient(circle, var(--papel) 55%, transparent 56%); }
+.corredor__rating {
+  position: absolute;
+  left: 50%;
+  bottom: -.95rem;
+  transform: translateX(-50%);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.eje { position: relative; height: 1.8rem; margin: .5rem 0 0 var(--ancho-nombre); }
+.eje__marca { position: absolute; top: 0; transform: translateX(-50%); font-size: 1.1rem; }
+
+/* --- Tema, contests y reunión ------------------------------------------- */
+.tema__nombre { font-size: 1.7rem; margin-left: .8rem; }
+.tema__recursos-titulo { font-size: 1.4rem; margin: .5rem 0 .2rem .8rem; }
+.recursos { list-style: none; padding-left: 1.6rem; font-size: 1.2rem; }
+.recursos li { margin: .3rem 0; }
+.recursos li::before { content: "- "; }
+.tema > .nota--chica { margin: .6rem 0 0 .8rem; }
+.tema-historial { margin: 1.2rem 0; }
+
+.dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4rem; }
+.agenda section p { font-size: 1.2rem; margin: .15rem 0 .15rem .5rem; }
+.contest__nombre { font-size: 1.4rem !important; }
+.cuenta-regresiva { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.desempeno { list-style: none; padding-left: 1rem; font-size: 1.2rem; }
+.desempeno li { margin: .35rem 0; }
+.desempeno li::before { content: "// "; color: var(--tinta-suave); }
+
+.estado { margin-top: 3rem; text-align: center; }
+
+/* --- Capa de rough.js ---------------------------------------------------- */
+[data-rough] { position: relative; }
+.rough-capa {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.carril__pista > .rough-capa { z-index: 0; }
+
+/* --- Celular ------------------------------------------------------------- */
+@media (max-width: 760px) {
+  html { font-size: 15px; }
+  .hoja { padding: 1rem 1rem 2rem; }
+  .encabezado { flex-direction: column; gap: .4rem; }
+  .titulo-principal { font-size: 2rem; }
+  .relojes { display: flex; gap: 1.2rem; font-size: 1rem; }
+  .objetivo { font-size: 1.5rem; }
+  .tarjetas { grid-template-columns: 1fr; gap: 2.2rem; }
+  .ritmos { gap: .2rem 2rem; }
+  .pista-grid { --ancho-nombre: 3.8rem; --ancho-meta: 0rem; padding-top: 2.6rem; padding-right: 1.6rem; }
+  .pista-grid__meta { width: auto; right: .2rem; font-size: 1.8rem; top: 0; }
+  .pista-grid__newbie { top: 1rem; }
+  .corredor { width: 46px; height: 46px; }
+  .corredor--llego { width: 58px; height: 58px; }
+  .dos-columnas { grid-template-columns: 1fr; }
+}
+
+/* ======================================================================
+   Panel de administración y formularios: dibujado, pero cómodo de usar.
+   Los bordes "a mano" de inputs y botones usan border-radius irregulares
+   (estables, sin JS); las tarjetas usan rough.js.
+   ====================================================================== */
+
+.encabezado--panel { align-items: center; margin-bottom: .6rem; }
+.encabezado--panel .titulo-principal { font-size: 2rem; }
+.barra-usuario { font-size: 1rem; }
+.en-linea { display: inline; }
+.boton-enlace {
+  background: none; border: 0; padding: 0; font: inherit; color: inherit;
+  text-decoration: underline dotted 1px; text-underline-offset: 3px; cursor: pointer;
+}
+
+.indice { font-size: 1rem; margin: .4rem 0 1.4rem; }
+
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 2rem; }
+.tarjeta-panel { position: relative; padding: 1rem 1.3rem 1.3rem; margin-bottom: 2rem; }
+.panel-grid .tarjeta-panel { margin-bottom: 0; }
+.tarjeta-panel.ancho { margin-top: 2rem; }
+.tarjeta-panel .titulo-seccion { margin-top: 0; font-size: 1.8rem; }
+.subtitulo { color: var(--azul); font-size: 1.35rem; margin: 1.2rem 0 .4rem; }
+.login { max-width: 420px; margin: 2rem auto; }
+.hoja--angosta { max-width: 560px; }
+
+/* Campos */
+.form-columna { display: flex; flex-direction: column; gap: .7rem; }
+.form-linea { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: flex-end; }
+.campo { display: flex; flex-direction: column; gap: .15rem; font-size: .95rem; }
+.campo__etiqueta { color: var(--tinta-suave); }
+.campo--check { flex-direction: row; align-items: center; gap: .4rem; }
+.campo--check .campo__etiqueta { order: 2; color: var(--tinta); }
+.campo--error input, .campo--error textarea, .campo--error select { border-color: var(--rojo); }
+.form-linea .campo textarea { min-width: 18rem; }
+
+input[type="text"], input[type="url"], input[type="number"], input[type="password"],
+input[type="date"], input[type="datetime-local"], input:not([type]), select, textarea {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--tinta);
+  background: #fff;
+  border: 1.8px solid var(--tinta);
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+  padding: .35rem .6rem;
+  min-width: 0;
+}
+textarea { border-radius: 14px 6px 16px 5px / 5px 16px 6px 14px; resize: vertical; }
+input:focus, select:focus, textarea:focus, button:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 2.5px dashed var(--azul);
+  outline-offset: 2px;
+}
+input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--tinta); }
+
+/* Botones */
+button {
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  color: #fff;
+  background: var(--tinta);
+  border: 2px solid var(--tinta);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: .35rem 1rem;
+  transition: transform .08s;
+}
+button:hover { transform: rotate(-1deg) scale(1.03); }
+button:active { transform: scale(.97); }
+button.secundario { background: #fff; color: var(--tinta); }
+button.peligro { background: #fff; color: var(--rojo); border-color: var(--rojo); }
+.boton-chico { font-size: .85rem; padding: .15rem .6rem; }
+.botones { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.guardado { animation: aparecer .3s ease-out; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+/* Tablas */
+.tabla-envoltura { overflow-x: auto; }
+.tabla { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.tabla th { text-align: left; font-weight: 400; color: var(--tinta-suave); padding: .3rem .5rem; border-bottom: 1.8px solid var(--tinta); }
+.tabla td { padding: .4rem .5rem; border-bottom: 1px dashed #c9c9c9; vertical-align: middle; }
+.tabla tr.editando td { background: #f4f8ff; }
+.acciones { white-space: nowrap; text-align: right; }
+.acciones button + button { margin-left: .3rem; }
+.copiable { width: 13rem; font-size: .75rem !important; color: var(--tinta-suave) !important; }
+
+details.agregar { margin-top: .9rem; }
+details.agregar > summary { cursor: pointer; color: var(--azul); font-size: 1.05rem; list-style: none; }
+details.agregar > summary::before { content: "+ "; }
+details.agregar[open] > summary::before { content: "− "; }
+details.agregar > form { margin-top: .6rem; padding: .7rem; border: 1.5px dashed #b8b8b8; border-radius: 12px 4px 14px 6px; }
+
+.historial { list-style: none; padding-left: .4rem; font-size: 1rem; columns: 2 18rem; }
+.historial li { margin: .2rem 0; }
+
+/* Alcumus */
+.nav-semana { display: flex; align-items: center; gap: 1rem; margin: .6rem 0; flex-wrap: wrap; }
+.tabla-alcumus th, .tabla-alcumus td { text-align: center; }
+.tabla-alcumus tbody th { text-align: left; color: var(--tinta); }
+.tabla-alcumus th.hoy { color: var(--azul); font-weight: 700; }
+.celda-alc { position: relative; }
+.celda-alc input { width: 4.2rem; text-align: center; }
+.celda-alc.guardado input { border-color: var(--verde); background: #f2fbf0; }
+.celda-alc.con-error input { border-color: var(--rojo); }
+.celda-alc small { display: block; }
+.marca-auto { color: var(--azul); font-size: .9rem; }
+.celda-alc .marca-auto { position: absolute; top: 0; right: 2px; }
+.total { font-weight: 700; }
+
+/* Sincronización */
+.error-sync { white-space: pre-wrap; font-family: inherit; font-size: .85rem; color: var(--rojo); margin: .2rem 0 .6rem; }
+.progreso { color: var(--azul); }
+.girando { display: inline-block; animation: girar 1.2s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* Autorreporte */
+.reporte__muneco { display: flex; justify-content: center; margin: .4rem 0 1rem; }
+.dias-reporte { list-style: none; padding-left: .4rem; font-size: 1.05rem; }
+.dias-reporte li { margin: .2rem 0; }
+
+@media (max-width: 760px) {
+  .panel-grid { grid-template-columns: 1fr; }
+  .form-linea { flex-direction: column; align-items: stretch; }
+  .form-linea .campo textarea { min-width: 0; }
+  .acciones { white-space: normal; }
+}
+
+/* --- Respaldo si rough.js no carga: bordes "a mano" hechos con CSS ---------- */
+[data-rough="caja"]:not(:has(> .rough-capa)) {
+  outline: 1.8px solid var(--tinta);
+  border-radius: 255px 12px 225px 12px / 12px 225px 12px 255px;
+}
+a[data-rough="subrayado"]:not(:has(> .rough-capa)) { text-decoration: underline; }
+
+/* --- Mientras HTMX guarda o carga ------------------------------------------ */
+form.htmx-request button[type="submit"],
+button.htmx-request { opacity: .55; cursor: progress; }
+form.htmx-request button[type="submit"]::after,
+button.htmx-request::after { content: "…"; }
+
+/* --- Indicador pequeño (Alcumus) ------------------------------------------- */
+.stats--alcumus { position: relative; }
+.marca-chica { position: absolute; right: -.2rem; bottom: .1rem; width: 26px; height: 26px; }
+.marca-chica .marca { width: 100%; height: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* --- Problemas de otros jueces ------------------------------------------------ */
+.campo--radios { border: 0; padding: 0; margin: 0; }
+.campo--radios legend { padding: 0; margin-bottom: .2rem; }
+.radios { display: flex; gap: 1.6rem; font-size: 1.1rem; }
+.radios input[type="radio"] { width: 1.15rem; height: 1.15rem; accent-color: var(--tinta); }
+.lista-externos { list-style: none; padding-left: .2rem; font-size: 1.05rem; }
+.lista-externos li { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; margin: .35rem 0; }
+.stats .nota--externos { font-size: .9rem; }
+.recomendados .nota--chica { margin-left: .4rem; }
+.copiable-etiquetado { display: flex; align-items: center; gap: .4rem; margin: .1rem 0; font-size: .8rem; }
+.copiable-etiquetado .nota { width: 5.5rem; flex: none; text-align: right; }
+.copiable-etiquetado .copiable { width: 11rem; }

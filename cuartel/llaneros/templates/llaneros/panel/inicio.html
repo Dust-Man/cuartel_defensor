@@ -1,0 +1,186 @@
+{% extends "llaneros/panel/base_panel.html" %}
+
+{% block contenido_panel %}
+<nav class="indice" aria-label="Secciones">
+  Ir a:
+  <a href="#config">General</a> ·
+  <a href="#sync">Codeforces</a> ·
+  <a href="#crud-integrantes">Integrantes</a> ·
+  <a href="#tema">Tema</a> ·
+  <a href="#alcumus">Alcumus</a> ·
+  <a href="#crud-externos">Otros jueces</a> ·
+  <a href="#crud-reuniones">Reuniones</a> ·
+  <a href="#crud-contests">Contests</a>
+</nav>
+
+<div class="panel-grid">
+
+  {% partialdef config inline %}
+  <section id="config" class="tarjeta-panel" data-rough="caja" data-seed="panel-config">
+    <h2 class="titulo-seccion">General</h2>
+    <form class="form-columna" hx-post="{% url 'panel:config' %}" hx-target="#config" hx-swap="outerHTML">
+      {% for campo in form_config %}{% include "llaneros/panel/_crud.html#campo" %}{% endfor %}
+      <datalist id="rangos-cf">{% for r in form_config.rangos %}<option value="{{ r }}">{% endfor %}</datalist>
+      <div class="botones">
+        <button type="submit">Guardar</button>
+        {% if config_guardado %}<span class="verde guardado">¡Guardado!</span>{% endif %}
+      </div>
+    </form>
+  </section>
+  {% endpartialdef %}
+
+  {% partialdef sync inline %}
+  <section id="sync" class="tarjeta-panel" data-rough="caja" data-seed="panel-sync"
+           {% if sync_en_curso %}hx-get="{% url 'panel:sync_estado' %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+    <h2 class="titulo-seccion">Codeforces</h2>
+    <p>
+      Última actualización exitosa:
+      {% if sync.ultima_sync %}<strong>{{ sync.ultima_sync|date:"j/m/Y H:i" }}</strong> <span class="nota">(hace {{ sync.ultima_sync|timesince }})</span>
+      {% else %}<span class="nota">nunca</span>{% endif %}
+    </p>
+    {% if sync.ultimo_error_sync %}
+      <p class="rojo">Último error ({{ sync.ultimo_intento_sync|date:"j/m H:i" }}):</p>
+      <pre class="error-sync">{{ sync.ultimo_error_sync }}</pre>
+    {% endif %}
+    {% if sync_en_curso %}
+      <p class="progreso"><span class="girando" aria-hidden="true">✎</span> Actualizando… {{ sync.sync_progreso }}</p>
+      <p class="nota nota--chica">Tarda unos segundos por integrante (la API pide 2 s entre llamadas).</p>
+    {% else %}
+      <form hx-post="{% url 'panel:sync_forzar' %}" hx-target="#sync" hx-swap="outerHTML" class="form-linea">
+        <div class="botones">
+          <button type="submit">Forzar actualización</button>
+          <label class="campo--check"><input type="checkbox" name="completo" value="1"> descarga completa</label>
+        </div>
+      </form>
+      <p class="nota nota--chica">Normalmente se actualiza sola cada 10 minutos (cron). La descarga completa vuelve a bajar todos los envíos.</p>
+    {% endif %}
+    {% if sync_mensaje %}<p class="nota">{{ sync_mensaje }}</p>{% endif %}
+  </section>
+  {% endpartialdef %}
+
+</div>
+
+{% for s in secciones_crud %}
+  {% if s.entidad.clave == "integrantes" %}
+  <section class="tarjeta-panel ancho" data-rough="caja" data-seed="panel-integrantes">
+    {% include "llaneros/panel/_crud.html#seccion" %}
+    <p class="nota nota--chica">Para quitar a alguien del panel sin perder su historial, desmarca «activo».
+      Los enlaces permiten a cada quien reportar su Alcumus y sus problemas de otros jueces sin iniciar sesión:
+      compártelos solo con esa persona.</p>
+  </section>
+  {% endif %}
+{% endfor %}
+
+{% partialdef tema inline %}
+<section id="tema" class="tarjeta-panel ancho" data-rough="caja" data-seed="panel-tema">
+  <h2 class="titulo-seccion">Tema de la Semana</h2>
+  {% if tema %}
+    <p>
+      Editando <strong>{{ tema.nombre }}</strong>, semana del {{ tema.semana_inicio|date:"j \d\e F \d\e Y" }}
+      {% if tema.semana_inicio == semana_actual %}<span class="verde">(semana actual)</span>
+      {% elif tema.semana_inicio > semana_actual %}<span class="azul">(próxima)</span>
+      {% else %}<span class="nota">(anterior)</span>{% endif %}
+    </p>
+    <form class="form-linea" hx-post="{% url 'panel:tema_guardar' tema.pk %}" hx-target="#tema" hx-swap="outerHTML">
+      {% for campo in form_tema %}{% include "llaneros/panel/_crud.html#campo" %}{% endfor %}
+      <div class="botones">
+        <button type="submit">Guardar</button>
+        <button type="button" class="secundario peligro" hx-post="{% url 'panel:tema_borrar' tema.pk %}"
+                hx-confirm="¿Borrar el tema «{{ tema.nombre }}» y sus recursos?" hx-target="#tema" hx-swap="outerHTML">Borrar tema</button>
+        {% if tema_guardado %}<span class="verde guardado">¡Guardado!</span>{% endif %}
+      </div>
+    </form>
+    {% include "llaneros/panel/_crud.html#seccion" with s=recursos %}
+  {% else %}
+    <p class="nota">Todavía no hay temas. Crea el primero aquí abajo.</p>
+  {% endif %}
+
+  <details class="agregar"{% if form_tema_nuevo.errors or not tema %} open{% endif %}>
+    <summary>Nuevo tema</summary>
+    <form class="form-linea" hx-post="{% url 'panel:tema_crear' %}" hx-target="#tema" hx-swap="outerHTML">
+      {% for campo in form_tema_nuevo %}{% include "llaneros/panel/_crud.html#campo" %}{% endfor %}
+      <div class="botones"><button type="submit">Crear tema</button></div>
+    </form>
+  </details>
+
+  {% if temas %}
+  <h3 class="subtitulo">Historial</h3>
+  <ul class="historial">
+    {% for t in temas %}
+    <li>
+      <a href="?tema={{ t.pk }}#tema" hx-get="{% url 'panel:tema' %}?tema={{ t.pk }}" hx-target="#tema" hx-swap="outerHTML">{{ t.semana_inicio|date:"d/m/Y" }} · {{ t.nombre }}</a>
+      {% if t.pk == tema.pk %}<span class="nota">← editando</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endpartialdef %}
+
+{% partialdef alcumus inline %}
+<section id="alcumus" class="tarjeta-panel ancho" data-rough="caja" data-seed="panel-alcumus">
+  <h2 class="titulo-seccion">Alcumus</h2>
+  <p class="nota">Problemas de Alcumus por integrante y día. Se guarda al salir de cada casilla; vacía = sin registro.
+    <span class="marca-auto">✎</span> = lo reportó el propio integrante.</p>
+  <div class="nav-semana">
+    <button type="button" class="boton-chico secundario" hx-get="{% url 'panel:alcumus' %}?semana={{ alc_anterior|date:'Y-m-d' }}"
+            hx-target="#alcumus" hx-swap="outerHTML">← anterior</button>
+    <strong>Semana del {{ alc_lunes|date:"j \d\e F" }}</strong>
+    {% if not alc_es_actual %}
+    <button type="button" class="boton-chico secundario" hx-get="{% url 'panel:alcumus' %}?semana={{ alc_siguiente|date:'Y-m-d' }}"
+            hx-target="#alcumus" hx-swap="outerHTML">siguiente →</button>
+    {% endif %}
+  </div>
+  <div class="tabla-envoltura">
+    <table class="tabla tabla-alcumus">
+      <thead>
+        <tr>
+          <th></th>
+          {% for d in alc_dias %}<th{% if d == hoy %} class="hoy"{% endif %}>{{ d|date:"D j" }}</th>{% endfor %}
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in alc_filas %}
+        <tr>
+          <th>{{ f.integrante.nombre }}</th>
+          {% for c in f.celdas %}{% partial celda_alcumus %}{% endfor %}
+          <td id="total-alc-{{ f.integrante.pk }}" class="total">{{ f.total }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="nota">No hay integrantes activos.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endpartialdef %}
+
+{% partialdef celda_alcumus %}
+<td class="celda-alc{% if guardado %} guardado{% endif %}{% if error %} con-error{% endif %}">
+  <input type="number" min="0" max="500" inputmode="numeric" name="cantidad"
+         value="{{ c.registro.cantidad|default_if_none:'' }}"
+         aria-label="{{ c.integrante.nombre }}, {{ c.fecha|date:'l j' }}"
+         hx-post="{% url 'panel:alcumus_celda' c.integrante.pk %}" hx-trigger="change"
+         hx-vals='{"fecha": "{{ c.fecha|date:"Y-m-d" }}"}'
+         hx-target="closest td" hx-swap="outerHTML"
+         {% if c.fecha > hoy %}disabled title="Día futuro"{% endif %}>
+  {% if c.registro.origen == "auto" %}<span class="marca-auto" title="Lo reportó el integrante">✎</span>{% endif %}
+  {% if error %}<small class="rojo">{{ error }}</small>{% endif %}
+</td>
+{% if total_oob is not None %}<template><td id="total-alc-{{ c.integrante.pk }}" class="total" hx-swap-oob="true">{{ total_oob }}</td></template>{% endif %}
+{% endpartialdef %}
+
+{% for s in secciones_crud %}
+  {% if s.entidad.clave != "integrantes" %}
+  <section class="tarjeta-panel ancho" data-rough="caja" data-seed="panel-{{ s.entidad.clave }}">
+    {% include "llaneros/panel/_crud.html#seccion" %}
+    {% if s.entidad.clave == "contests" %}
+    <p class="nota nota--chica">Un contest fijado a mano, activo y futuro, se muestra en lugar del próximo de Codeforces.</p>
+    {% elif s.entidad.clave == "externos" %}
+    <p class="nota nota--chica">Se muestran los 50 más recientes. Suman a los resueltos del día indicado; los recomendados aparecen en el panel público.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endfor %}
+{% endblock %}

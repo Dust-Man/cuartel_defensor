@@ -1,0 +1,20 @@
+{% extends "llaneros/base.html" %}
+
+{% block titulo %}{% block titulo_panel %}Panel{% endblock %} · Llaneros de la UAH{% endblock %}
+{% block clase_body %}panel-admin{% endblock %}
+
+{% block contenido %}
+<main class="hoja">
+  <header class="encabezado encabezado--panel">
+    <h1 class="titulo-principal">Panel de administración</h1>
+    <div class="barra-usuario">
+      <a href="{% url 'panel_publico' %}">Ver el panel</a>
+      {% if user.is_authenticated %}
+      · <a href="{% url 'admin:index' %}">Django admin</a>
+      · <form method="post" action="{% url 'panel:logout' %}" class="en-linea">{% csrf_token %}<button type="submit" class="boton-enlace">Salir ({{ user.get_username }})</button></form>
+      {% endif %}
+    </div>
+  </header>
+  {% block contenido_panel %}{% endblock %}
+</main>
+{% endblock %}

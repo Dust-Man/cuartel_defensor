@@ -1,0 +1,75 @@
+{% extends "llaneros/base.html" %}
+{% load dibujo %}
+
+{% block titulo %}Otros jueces · {{ integrante.nombre }}{% endblock %}
+{% block estilos %}<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">{% endblock %}
+
+{% block contenido %}
+<main class="hoja hoja--angosta">
+  <h1 class="titulo-seccion">¡Hola, {{ integrante.nombre }}!</h1>
+  <p>¿Resolviste algo fuera de Codeforces? Pega el enlace y cuenta en tus resueltos.</p>
+  <div class="reporte__muneco">{% muneco integrante.nombre "feliz" %}</div>
+
+  {% partialdef formulario inline %}
+  <section id="reporte-jueces" class="tarjeta-panel" data-rough="caja" data-seed="jueces-{{ integrante.pk }}">
+    <form method="post" action="{% url 'reportar_jueces' integrante.token_reporte %}" class="form-columna"
+          hx-post="{% url 'reportar_jueces' integrante.token_reporte %}" hx-target="#reporte-jueces" hx-swap="outerHTML">
+      {% csrf_token %}
+      <label class="campo{% if form.url.errors %} campo--error{% endif %}">
+        <span class="campo__etiqueta">Enlace al problema</span>
+        {{ form.url }}
+        <small class="nota">AtCoder, CSES, vJudge, omegaUp, Kattis, LeetCode, UVa…</small>
+        {% for e in form.url.errors %}<small class="rojo">{{ e }}</small>{% endfor %}
+      </label>
+
+      <fieldset class="campo campo--radios{% if form.recomendado.errors %} campo--error{% endif %}">
+        <legend class="campo__etiqueta">¿Lo recomiendas al equipo?</legend>
+        <div class="radios">
+          {% for opcion in form.recomendado %}<label class="campo--check">{{ opcion.tag }} {{ opcion.choice_label }}</label>{% endfor %}
+        </div>
+        {% for e in form.recomendado.errors %}<small class="rojo">{{ e }}</small>{% endfor %}
+      </fieldset>
+
+      <label class="campo{% if form.fecha.errors %} campo--error{% endif %}">
+        <span class="campo__etiqueta">¿Qué día lo resolviste?</span>
+        <select name="{{ form.fecha.html_name }}">
+          {% for d in dias %}<option value="{{ d|date:'Y-m-d' }}"{% if form.fecha.value|stringformat:'s' == d|date:'Y-m-d' %} selected{% endif %}>{{ d|date:"l j \d\e F" }}{% if d == hoy %} (hoy){% endif %}</option>{% endfor %}
+        </select>
+        {% for e in form.fecha.errors %}<small class="rojo">{{ e }}</small>{% endfor %}
+      </label>
+
+      <div class="botones">
+        <button type="submit">Guardar</button>
+        {% if mensaje %}<span class="verde guardado">{{ mensaje }}</span>{% endif %}
+      </div>
+    </form>
+
+    <h2 class="subtitulo">Tus problemas de los últimos {{ dias_historial }} días</h2>
+    {% if recientes %}
+    <ul class="lista-externos">
+      {% for p in recientes %}
+      <li>
+        <span class="nota">{{ p.fecha|date:"D j/m" }}</span>
+        <a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.juez }} · {{ p.etiqueta }}</a>
+        {% if p.recomendado %}<span class="verde" title="Lo recomendaste">★ recomendado</span>{% endif %}
+        {% if p.fecha >= editable_desde %}
+        <button type="button" class="boton-chico secundario"
+                hx-post="{% url 'quitar_problema_externo' integrante.token_reporte p.pk %}"
+                hx-confirm="¿Quitar {{ p.etiqueta }}?" hx-target="#reporte-jueces" hx-swap="outerHTML">quitar</button>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="nota">Todavía nada por aquí.</p>
+    {% endif %}
+  </section>
+  {% endpartialdef %}
+
+  <p class="nota nota--chica">
+    Este enlace es personal: no lo compartas. ·
+    <a href="{% url 'reportar_alcumus' integrante.token_reporte %}">Reportar Alcumus</a> ·
+    <a href="{% url 'panel_publico' %}">Ver el panel del equipo</a>
+  </p>
+</main>
+{% endblock %}

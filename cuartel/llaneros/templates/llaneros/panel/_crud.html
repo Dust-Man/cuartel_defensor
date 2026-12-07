@@ -1,0 +1,93 @@
+{% comment %}
+Partials para listas editables en línea (ver llaneros/panel/crud.py):
+  seccion   -> tabla + formulario para agregar          (variable: s)
+  fila      -> una fila en modo lectura                 (variables: entidad, fila)
+  fila_form -> una fila en modo edición                 (variables: entidad, obj, form)
+  campo     -> un campo de formulario con su etiqueta   (variable: campo)
+{% endcomment %}
+
+{% partialdef campo %}
+<label class="campo{% if campo.errors %} campo--error{% endif %}{% if campo.field.widget.input_type == 'checkbox' %} campo--check{% endif %}">
+  <span class="campo__etiqueta">{{ campo.label }}</span>
+  {{ campo }}
+  {% if campo.help_text %}<small class="nota">{{ campo.help_text }}</small>{% endif %}
+  {% for e in campo.errors %}<small class="rojo">{{ e }}</small>{% endfor %}
+</label>
+{% endpartialdef %}
+
+{% partialdef fila %}
+<tr id="{{ entidad.clave }}-{{ fila.obj.pk }}">
+  {% for c in fila.celdas %}
+  <td>
+    {% if c.html %}{{ c.html }}
+    {% elif c.copiables %}{% for etiqueta, ruta in c.copiables %}
+      <label class="copiable-etiquetado"><span class="nota">{{ etiqueta }}</span>
+        <input class="copiable" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ ruta }}" onclick="this.select()"></label>{% endfor %}
+    {% elif c.copiar %}<input class="copiable" readonly value="{{ request.scheme }}://{{ request.get_host }}{{ c.enlace }}" onclick="this.select()" aria-label="Enlace de reporte">
+    {% elif c.enlace %}<a href="{{ c.enlace }}" target="_blank" rel="noopener" class="{{ c.clase }}">{{ c.texto }}</a>
+    {% else %}<span class="{{ c.clase }}">{{ c.texto }}</span>{% endif %}
+  </td>
+  {% endfor %}
+  <td class="acciones">
+    <button type="button" class="boton-chico"
+            hx-get="{% url 'panel:crud_editar' entidad.clave fila.obj.pk %}"
+            hx-target="closest tr" hx-swap="outerHTML">Editar</button>
+    {% for a in fila.acciones %}
+    <button type="button" class="boton-chico secundario" hx-post="{{ a.url }}" hx-confirm="{{ a.confirmar }}"
+            hx-target="closest tr" hx-swap="outerHTML">{{ a.texto }}</button>
+    {% endfor %}
+    <button type="button" class="boton-chico peligro"
+            hx-post="{% url 'panel:crud_borrar' entidad.clave fila.obj.pk %}"
+            hx-confirm="{{ entidad.confirmar_borrado }}"
+            hx-target="closest .crud" hx-swap="outerHTML">Borrar</button>
+  </td>
+</tr>
+{% endpartialdef %}
+
+{% partialdef fila_form %}
+<tr id="{{ entidad.clave }}-{{ obj.pk }}" class="editando">
+  <td colspan="99">
+    <form class="form-linea" hx-post="{% url 'panel:crud_guardar' entidad.clave obj.pk %}"
+          hx-target="closest tr" hx-swap="outerHTML">
+      {% for campo in form %}{% partial campo %}{% endfor %}
+      {% for e in form.non_field_errors %}<p class="rojo">{{ e }}</p>{% endfor %}
+      <div class="botones">
+        <button type="submit">Guardar</button>
+        <button type="button" class="secundario"
+                hx-get="{% url 'panel:crud_fila' entidad.clave obj.pk %}"
+                hx-target="closest tr" hx-swap="outerHTML">Cancelar</button>
+      </div>
+    </form>
+  </td>
+</tr>
+{% endpartialdef %}
+
+{% partialdef seccion %}
+<div id="{{ s.id_seccion }}" class="crud">
+  {% if s.padre %}<h3 class="subtitulo">{{ s.entidad.titulo }}</h3>{% else %}<h2 class="titulo-seccion">{{ s.entidad.titulo }}</h2>{% endif %}
+  <div class="tabla-envoltura">
+    <table class="tabla">
+      <thead>
+        <tr>{% for e in s.entidad.encabezados %}<th>{{ e }}</th>{% endfor %}<th></th></tr>
+      </thead>
+      <tbody>
+        {% for fila in s.filas %}
+          {% with entidad=s.entidad %}{% partial fila %}{% endwith %}
+        {% empty %}
+          <tr><td colspan="99" class="nota">{{ s.entidad.texto_vacio }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <details class="agregar"{% if s.form_nuevo.errors %} open{% endif %}>
+    <summary>{{ s.entidad.texto_agregar }}</summary>
+    <form class="form-linea" hx-post="{% url 'panel:crud_crear' s.entidad.clave %}"
+          hx-target="#{{ s.id_seccion }}" hx-swap="outerHTML">
+      {% if s.padre %}<input type="hidden" name="padre" value="{{ s.padre.pk }}">{% endif %}
+      {% for campo in s.form_nuevo %}{% partial campo %}{% endfor %}
+      {% for e in s.form_nuevo.non_field_errors %}<p class="rojo">{{ e }}</p>{% endfor %}
+      <div class="botones"><button type="submit">Guardar</button></div>
+    </form>
+  </details>
+</div>
+{% endpartialdef %}

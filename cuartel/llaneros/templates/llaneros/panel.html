@@ -1,0 +1,188 @@
+{% extends "llaneros/base.html" %}
+{% load dibujo %}
+
+{% block contenido %}
+<main class="hoja">
+
+  <header class="encabezado">
+    <h1 class="titulo-principal">Centro de Entrenamiento de los Llaneros de la UAH</h1>
+    <div class="relojes" aria-label="Relojes en vivo">
+      <div>Hora CDMX <time class="reloj" data-reloj="America/Mexico_City">--:--</time></div>
+      <div>Hora Colombia <time class="reloj" data-reloj="America/Bogota">--:--</time></div>
+    </div>
+  </header>
+
+  <p class="objetivo"><span class="azul">Objetivo:</span> <span class="azul">{{ config.objetivo }}</span></p>
+
+  {% partialdef integrantes inline %}
+  <section id="integrantes" class="integrantes"
+           hx-get="{% url 'parcial_integrantes' %}" hx-trigger="every 60s" hx-swap="outerHTML">
+    <div class="tarjetas">
+      {% for t in tarjetas %}
+      <article class="tarjeta" data-rough="caja" data-seed="tarjeta-{{ t.integrante.pk }}">
+        <h2 class="tarjeta__nombre">
+          {{ t.integrante.nombre }}
+          <span class="tarjeta__handle">({% if t.integrante.handle_cf %}{% if t.integrante.handle_valido %}<a href="https://codeforces.com/profile/{{ t.integrante.handle_cf }}" target="_blank" rel="noopener">{{ t.integrante.handle_cf }}</a>{% else %}<span title="Handle no encontrado en Codeforces">{{ t.integrante.handle_cf }}?</span>{% endif %}{% else %}sin handle{% endif %}
+            <span class="rating" style="color: {{ t.integrante.rating|color_de_rating }}" title="{{ t.rango.nombre }}">{% if t.integrante.rating is not None %}{{ t.integrante.rating }}{% else %}—{% endif %}</span>)</span>
+        </h2>
+
+        <div class="tarjeta__marca" title="Promedio últimos 7 días: {{ t.promedio_ritmo }} (ritmo acordado: {{ ritmo_cf }})">
+          {% palomita t.en_ritmo t.integrante.nombre %}
+        </div>
+
+        <div class="tarjeta__muneco">{% muneco t.integrante.nombre t.expresion %}</div>
+
+        <dl class="stats">
+          <div><dt>Resueltos hoy:</dt> <dd>{{ t.hoy }}</dd></div>
+          <div><dt>Esta semana:</dt> <dd>{{ t.semana }}</dd></div>
+          <div><dt>Este mes:</dt> <dd>{{ t.mes }}</dd></div>
+          <div><dt title="Resueltos en los últimos 30 días / 30">Promedio diario:</dt> <dd>{{ t.promedio }}</dd></div>
+          {% if t.externos_mes %}<div class="nota nota--externos"><dt title="Ya incluidos en los números de arriba">De otros jueces (mes):</dt> <dd>{{ t.externos_mes }}</dd></div>{% endif %}
+        </dl>
+        <dl class="stats stats--alcumus">
+          <div><dt>Alcumus hoy:</dt> <dd>{{ t.alcumus_hoy }}</dd></div>
+          <div><dt>Alcumus semana:</dt> <dd>{{ t.alcumus_semana }}</dd></div>
+          <div><dt title="Problemas de Alcumus en los últimos 30 días / 30">Prom. diario Alcumus:</dt> <dd>{{ t.alcumus_promedio }}</dd>
+          <span class="marca-chica" title="Alcumus, promedio últimos 7 días vs. ritmo acordado ({{ ritmo_alcumus }})">{% palomita t.alcumus_en_ritmo t.integrante.nombre|add:"-alcumus" %}</span></div>
+        </dl>
+      </article>
+      {% empty %}
+      <p class="nota">Todavía no hay integrantes activos. Agrégalos desde el panel de administración.</p>
+      {% endfor %}
+    </div>
+
+    <div class="ritmos">
+      <p>Ritmo promedio diario acordado: <strong>{{ ritmo_cf }}</strong></p>
+      <p>Ritmo Alcumus: <strong>{{ ritmo_alcumus }}</strong></p>
+    </div>
+    <p class="nota nota--chica">Resueltos = Codeforces + otros jueces reportados. Promedio diario = resueltos en los últimos 30 días ÷ 30. La palomita compara el promedio de los últimos 7 días con el ritmo acordado.</p>
+  </section>
+  {% endpartialdef %}
+
+  {% partialdef carrera inline %}
+  <section id="carrera" class="carrera"
+           hx-get="{% url 'parcial_carrera' %}" hx-trigger="every 60s" hx-swap="outerHTML">
+    <h2 class="titulo-seccion">Carrera a {{ config.meta_nombre }}</h2>
+    <div class="pista-grid">
+      <div class="pista-grid__newbie">Newbie</div>
+      <div class="pista-grid__meta verde">¡{{ config.meta_nombre }}!</div>
+      {% for c in corredores %}
+      <div class="carril">
+        <span class="carril__nombre">{{ c.integrante.nombre }}</span>
+        <div class="carril__pista" data-rough="pista" data-seed="pista-{{ c.integrante.pk }}">
+          <div class="corredor{% if c.llego %} corredor--llego{% endif %}" style="left: {{ c.porcentaje|stringformat:'s' }}%"
+               title="{{ c.integrante.nombre }}: {% if c.rating is not None %}{{ c.rating }}{% else %}sin rating{% endif %}">
+            {% if c.llego %}{% carita c.integrante.nombre "feliz" True %}{% else %}{% carita c.integrante.nombre "normal" %}{% endif %}
+            <span class="corredor__rating" style="color: {{ c.rating|color_de_rating }}">{% if c.rating is not None %}{{ c.rating }}{% else %}0{% endif %}</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      <div class="eje">
+        {% for m in marcas %}<span class="eje__marca" style="left: {{ m.porcentaje|stringformat:'s' }}%">{{ m.valor }}</span>{% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endpartialdef %}
+
+  <section class="tema">
+    <h2 class="titulo-seccion">Tema de la Semana</h2>
+    {% if tema %}
+      <p class="tema__nombre">{{ tema.nombre }}</p>
+      <p class="tema__recursos-titulo">Recursos</p>
+      <ul class="recursos">
+        {% for r in tema.recursos.all %}
+        <li><a href="{{ r.url }}" target="_blank" rel="noopener" data-rough="subrayado" data-seed="recurso-{{ r.pk }}">{{ r.titulo }}</a></li>
+        {% empty %}
+        <li class="nota">Sin recursos por ahora.</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="nota">Aún no hay tema para esta semana.</p>
+    {% endif %}
+    <p class="nota nota--chica"><a href="{% url 'temas' %}">Ver temas anteriores</a></p>
+  </section>
+
+  {% if recomendados %}
+  <section class="recomendados">
+    <h2 class="titulo-seccion">Problemas Recomendados</h2>
+    <ul class="recursos">
+      {% for p in recomendados %}
+      <li>
+        <a href="{{ p.url }}" target="_blank" rel="noopener" data-rough="subrayado" data-seed="recomendado-{{ p.pk }}">{{ p.juez }} · {{ p.etiqueta }}</a>
+        <span class="nota nota--chica">lo recomienda {{ p.integrante.nombre }}, {{ p.fecha|date:"j \d\e F" }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% partialdef contests inline %}
+  <div id="contests" class="agenda"
+       hx-get="{% url 'parcial_contests' %}" hx-trigger="every 60s" hx-swap="outerHTML">
+    <div class="dos-columnas">
+      <section class="proximo-contest">
+        <h2 class="titulo-seccion">Próximo Contest</h2>
+        {% if proximo %}
+          <p class="contest__nombre">{{ proximo.nombre }}</p>
+          <p>{{ proximo.inicio|date:"l j \d\e F, H:i" }} <span class="nota">(hora CDMX)</span>{% if proximo.manual and proximo.plataforma %} · {{ proximo.plataforma }}{% endif %}</p>
+          <p>Empieza <span class="cuenta-regresiva" data-cuenta-regresiva="{{ proximo.inicio.isoformat }}">{{ proximo.inicio|timeuntil }}</span></p>
+          {% if proximo.enlace %}<p><a href="{{ proximo.enlace }}" target="_blank" rel="noopener" data-rough="subrayado" data-seed="enlace-contest">Enlace</a></p>{% endif %}
+        {% else %}
+          <p class="nota">No hay contests próximos registrados.</p>
+        {% endif %}
+      </section>
+
+      <section class="proxima-reunion">
+        <h2 class="titulo-seccion">Próxima Reunión</h2>
+        {% if reunion %}
+          <p>{{ reunion.fecha_hora|date:"l j \d\e F, H:i" }} <span class="nota">(hora CDMX)</span></p>
+          {% if reunion.detalles %}<p class="reunion__detalles">{{ reunion.detalles|linebreaksbr }}</p>{% endif %}
+          {% if reunion.enlace %}<p><a href="{{ reunion.enlace }}" target="_blank" rel="noopener" data-rough="subrayado" data-seed="enlace-reunion">Enlace</a></p>{% endif %}
+        {% else %}
+          <p class="nota">Sin reunión agendada.</p>
+        {% endif %}
+      </section>
+    </div>
+    <section class="ultimo-contest">
+      <h2 class="titulo-seccion">Desempeño Último Contest</h2>
+      {% if ultimo %}
+        <p class="contest__nombre"><a href="https://codeforces.com/contest/{{ ultimo.contest_id }}/standings" target="_blank" rel="noopener">{{ ultimo.contest_nombre }}</a></p>
+        <p class="nota nota--chica">{{ ultimo.fecha|date:"j \d\e F \d\e Y" }}</p>
+        <ul class="desempeno">
+          {% for integrante, p in ultimo.filas %}
+          <li>
+            <strong>{{ integrante.nombre }}</strong>:
+            {% if p %}
+              lugar {{ p.lugar|default:"?" }} ·
+              {% if p.resueltos is not None %}{{ p.resueltos }} resuelto{{ p.resueltos|pluralize }}{% else %}resueltos: ?{% endif %} ·
+              <span class="{% if p.cambio >= 0 %}verde{% else %}rojo{% endif %}">{{ p.cambio|con_signo }}</span>
+              → <span style="color: {{ p.rating_despues|color_de_rating }}">{{ p.rating_despues }}</span>
+            {% else %}
+              <span class="nota">no participó esta vez. ¡Nos vemos en el próximo!</span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="nota">Todavía no hay contests rated registrados.</p>
+      {% endif %}
+    </section>
+  </div>
+  {% endpartialdef %}
+
+  {% partialdef estado inline %}
+  <footer id="estado" class="estado nota nota--chica"
+          hx-get="{% url 'parcial_estado' %}" hx-trigger="every 60s" hx-swap="outerHTML">
+    {% if config.ultima_sync %}
+      Datos de Codeforces actualizados {{ config.ultima_sync|date:"j/m/Y H:i" }} (hace {{ config.ultima_sync|timesince }}).
+    {% else %}
+      Aún no se han sincronizado datos de Codeforces.
+    {% endif %}
+    {% if config.ultimo_error_sync %}<span class="rojo">La última actualización falló; se muestran los datos guardados.</span>{% endif %}
+    {% if user.is_staff %} · <a href="{% url 'panel:inicio' %}">Panel de administración</a>{% endif %}
+  </footer>
+  {% endpartialdef %}
+
+</main>
+{% endblock %}

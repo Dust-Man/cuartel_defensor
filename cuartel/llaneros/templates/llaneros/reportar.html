@@ -1,0 +1,49 @@
+{% extends "llaneros/base.html" %}
+{% load dibujo %}
+
+{% block titulo %}Reporte de Alcumus · {{ integrante.nombre }}{% endblock %}
+{% block estilos %}<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">{% endblock %}
+
+{% block contenido %}
+<main class="hoja hoja--angosta">
+  <h1 class="titulo-seccion">¡Hola, {{ integrante.nombre }}!</h1>
+  <div class="reporte__muneco">{% muneco integrante.nombre "feliz" %}</div>
+
+  {% partialdef formulario inline %}
+  <section id="reporte" class="tarjeta-panel" data-rough="caja" data-seed="reporte-{{ integrante.pk }}">
+    <form method="post" action="{{ request.path }}" class="form-columna"
+          hx-post="{{ request.path }}" hx-target="#reporte" hx-swap="outerHTML">
+      {% csrf_token %}
+      <label class="campo">
+        <span class="campo__etiqueta">¿Cuántos problemas de Alcumus hiciste?</span>
+        <input type="number" name="cantidad" min="0" max="500" inputmode="numeric" required autofocus
+               value="{{ dias.0.cantidad|default_if_none:'' }}">
+      </label>
+      <label class="campo">
+        <span class="campo__etiqueta">Día</span>
+        <select name="fecha">
+          {% for d in dias %}<option value="{{ d.fecha|date:'Y-m-d' }}">{{ d.fecha|date:"l j \d\e F" }}{% if d.fecha == hoy %} (hoy){% endif %}</option>{% endfor %}
+        </select>
+      </label>
+      <div class="botones">
+        <button type="submit">Guardar</button>
+        {% if mensaje %}<span class="verde guardado">{{ mensaje }}</span>{% endif %}
+      </div>
+      {% if error %}<p class="rojo">{{ error }}</p>{% endif %}
+    </form>
+
+    <h2 class="subtitulo">Tus últimos 7 días</h2>
+    <ul class="dias-reporte">
+      {% for d in dias %}
+      <li>{{ d.fecha|date:"l j" }}{% if d.fecha == hoy %} (hoy){% endif %}:
+        {% if d.cantidad is None %}<span class="nota">sin registro</span>{% else %}<strong>{{ d.cantidad }}</strong>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endpartialdef %}
+
+  <p class="nota nota--chica">Este enlace es personal: no lo compartas. Si se filtra, pide uno nuevo.
+    · <a href="{% url 'reportar_jueces' integrante.token_reporte %}">Reportar problemas de otros jueces</a>
+    · <a href="{% url 'panel_publico' %}">Ver el panel del equipo</a></p>
+</main>
+{% endblock %}
