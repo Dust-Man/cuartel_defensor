@@ -1,7 +1,7 @@
 from django import forms
 
 from llaneros.fechas import lunes_de
-from llaneros.jueces import es_codeforces, normalizar_url
+from llaneros.jueces import lo_cuenta_el_sync, normalizar_url
 from llaneros.models import (
     Configuracion,
     ContestManual,
@@ -130,9 +130,10 @@ class AlcumusForm(forms.Form):
 
 def _limpiar_url_externa(url: str) -> str:
     url = normalizar_url(url)
-    if es_codeforces(url):
+    if lo_cuenta_el_sync(url):
         raise forms.ValidationError(
-            "Los problemas de Codeforces se cuentan solos; aquí van los de otros jueces."
+            "Los problemas de Codeforces se cuentan solos; aquí van los de otros jueces "
+            "y los de Codeforces EDU."
         )
     return url
 

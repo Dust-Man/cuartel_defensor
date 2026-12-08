@@ -69,7 +69,19 @@ def es_codeforces(url: str) -> bool:
     return any(_coincide(host, d) for d in DOMINIOS_CODEFORCES)
 
 
+def es_codeforces_edu(url: str) -> bool:
+    """Codeforces EDU (/edu/course/...): sus envíos no salen en la API pública."""
+    return es_codeforces(url) and urlsplit(url).path.lower().startswith("/edu/")
+
+
+def lo_cuenta_el_sync(url: str) -> bool:
+    """Problemas de Codeforces que la sincronización ya trae solos (todo menos EDU)."""
+    return es_codeforces(url) and not es_codeforces_edu(url)
+
+
 def detectar_juez(url: str) -> str:
+    if es_codeforces_edu(url):
+        return "Codeforces EDU"
     host = _host(url)
     for dominio, nombre in JUECES.items():
         if _coincide(host, dominio):
@@ -88,6 +100,9 @@ def etiqueta_problema(url: str) -> str:
     if not segmentos:
         return _host(url) or url
     ultimo = segmentos[-1]
+    # .../contest/273169/problem/A (EDU, gym) -> "273169A"
+    if len(segmentos) >= 4 and segmentos[-2] == "problem" and segmentos[-4] in ("contest", "gym"):
+        return f"{segmentos[-3]}{ultimo}"
     if (ultimo.isdigit() or len(ultimo) <= 2) and len(segmentos) > 1:
         return f"{segmentos[-2]}/{ultimo}"
     return ultimo

@@ -7,7 +7,7 @@ from django.contrib.auth.models import User
 
 from llaneros.estadisticas import contar_resueltos, tarjeta
 from llaneros.fechas import hoy_cdmx
-from llaneros.jueces import detectar_juez, es_codeforces, etiqueta_problema, normalizar_url
+from llaneros.jueces import detectar_juez, es_codeforces, etiqueta_problema, lo_cuenta_el_sync, normalizar_url
 from llaneros.models import Configuracion, Integrante, ProblemaExterno, ProblemaResuelto
 from llaneros.secciones import recomendados
 
@@ -41,6 +41,8 @@ def test_normalizar_url(url, esperada):
         ("https://onlinejudge.org/index.php?option=com_onlinejudge&problem=36", "UVa", "problem 36"),
         ("https://vjudge.net/problem/UVA-100", "vJudge", "UVA-100"),
         ("https://juez.desconocido.mx/p/7", "juez.desconocido.mx", "p/7"),
+        ("https://codeforces.com/edu/course/2/lesson/4/1/practice/contest/273169/problem/A",
+         "Codeforces EDU", "273169A"),
     ],
 )
 def test_juez_y_etiqueta(url, juez, etiqueta):
@@ -54,6 +56,19 @@ def test_detecta_codeforces():
     assert es_codeforces("https://mirror.codeforces.com/contest/1/problem/A")
     assert not es_codeforces("https://atcoder.jp/contests/abc300/tasks/abc300_c")
     assert not es_codeforces("https://notcodeforces.com/x")
+
+
+def test_edu_no_lo_cuenta_el_sync():
+    assert lo_cuenta_el_sync("https://codeforces.com/problemset/problem/1850/A")
+    assert lo_cuenta_el_sync("https://codeforces.com/gym/100001/problem/A")
+    assert not lo_cuenta_el_sync("https://codeforces.com/edu/course/2/lesson/4/1/practice/contest/273169/problem/A")
+    assert not lo_cuenta_el_sync("https://cses.fi/problemset/task/1068")
+
+
+def test_acepta_codeforces_edu(client, diego):
+    reportar(client, diego, "https://codeforces.com/edu/course/2/lesson/4/1/practice/contest/273169/problem/A")
+    externo = ProblemaExterno.objects.get()
+    assert (externo.juez, externo.etiqueta) == ("Codeforces EDU", "273169A")
 
 
 # --- Conteo ----------------------------------------------------------------------------
