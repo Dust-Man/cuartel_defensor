@@ -135,7 +135,8 @@ class DiaCalendario:
 class CalendarioFeliz:
     integrante: Integrante
     semanas: list[list[DiaCalendario | None]]  # semanas de lunes a domingo; None = otro mes
-    felices: int
+    felices: int  # días felices del mes
+    racha: int  # días felices seguidos hasta hoy
 
 
 def calendario_feliz(integrante: Integrante, config: Configuracion, hoy: date | None = None) -> CalendarioFeliz:
@@ -163,7 +164,28 @@ def calendario_feliz(integrante: Integrante, config: Configuracion, hoy: date | 
             ))
         semanas.append(fila)
     felices = sum(1 for fila in semanas for d in fila if d and d.feliz)
-    return CalendarioFeliz(integrante, semanas, felices)
+    return CalendarioFeliz(integrante, semanas, felices, racha_feliz(integrante, ritmo, hoy))
+
+
+def racha_feliz(integrante: Integrante, ritmo: float, hoy: date, bloque: int = 60) -> int:
+    """Días felices seguidos que terminan hoy (cruza meses).
+
+    Si hoy todavía no llega al ritmo, la racha no se rompe: se cuenta hasta ayer.
+    Se consulta hacia atrás en bloques de `bloque` días hasta encontrar un día no feliz.
+    """
+    if ritmo <= 0:
+        return 0
+    racha = 0
+    dia = hoy
+    while True:
+        desde = dia - timedelta(days=bloque - 1)
+        conteo = resueltos_por_dia(integrante, desde, dia)
+        while dia >= desde:
+            if conteo.get(dia, 0) >= ritmo:
+                racha += 1
+            elif dia != hoy:
+                return racha
+            dia -= timedelta(days=1)
 
 
 # --- Carrera al rango meta ---------------------------------------------------

@@ -57,7 +57,7 @@
       {% for c in calendarios %}
       <article class="calendario" data-rough="caja" data-seed="calendario-{{ c.integrante.pk }}">
         <h3 class="calendario__nombre">{{ c.integrante.nombre }}
-          <span class="calendario__cuenta">{% if c.felices == 1 %}1 día feliz{% else %}{{ c.felices }} días felices{% endif %}</span></h3>
+          <span class="calendario__cuenta" title="Días felices seguidos ({{ c.felices }} este mes)">{% if c.racha == 0 %}sin racha{% elif c.racha == 1 %}racha: 1 día{% else %}racha: {{ c.racha }} días{% endif %}</span></h3>
         <table class="calendario__mes">
           <thead><tr>{% for d in dias_semana %}<th scope="col">{{ d }}</th>{% endfor %}</tr></thead>
           <tbody>
@@ -84,7 +84,7 @@
       <p>Ritmo promedio diario acordado: <strong>{{ ritmo_cf }}</strong></p>
       <p>Ritmo Alcumus: <strong>{{ ritmo_alcumus }}</strong></p>
     </div>
-    <p class="nota nota--chica">Resueltos = Codeforces + otros jueces reportados. Promedio diario = resueltos en los últimos 30 días ÷ 30. La palomita compara el promedio de los últimos 7 días con el ritmo acordado. En el calendario feliz, un día tiene carita si ese día se resolvió al menos el ritmo diario acordado.</p>
+    <p class="nota nota--chica">Resueltos = Codeforces + otros jueces reportados. Promedio diario = resueltos en los últimos 30 días ÷ 30. La palomita compara el promedio de los últimos 7 días con el ritmo acordado. En el calendario feliz, un día tiene carita si ese día se resolvió al menos el ritmo diario acordado; la racha cuenta los días felices seguidos.</p>
   </section>
   {% endpartialdef %}
 

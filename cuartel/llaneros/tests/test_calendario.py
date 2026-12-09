@@ -1,11 +1,11 @@
 """Calendario feliz: un día tiene carita si ese día se resolvió al menos el ritmo diario."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
 
-from llaneros.estadisticas import calendario_feliz
+from llaneros.estadisticas import calendario_feliz, racha_feliz
 from llaneros.models import Configuracion, Integrante, ProblemaExterno, ProblemaResuelto
 
 from .utilidades import cdmx
@@ -98,6 +98,38 @@ def test_ritmo_con_decimales(diego, config):
     assert calendario_feliz(diego, config, HOY).felices == 1
 
 
+def resolver_n(integrante, dia, n):
+    for i in range(n):
+        resolver(integrante, f"{dia.isoformat()}-{i}", cdmx(dia.year, dia.month, dia.day, 10 + i))
+
+
+def test_racha_cruza_meses_y_se_rompe_con_un_dia_flojo(diego, config):
+    for dia in (date(2026, 11, 27), date(2026, 11, 29), date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 2)):
+        resolver_n(diego, dia, 2)
+    resolver_n(diego, date(2026, 11, 28), 1)  # el 28 no llegó: corta la racha
+    assert calendario_feliz(diego, config, date(2026, 12, 2)).racha == 4
+
+
+def test_hoy_sin_terminar_no_rompe_la_racha(diego, config):
+    resolver_n(diego, date(2026, 12, 6), 2)
+    resolver_n(diego, date(2026, 12, 7), 2)
+    resolver(diego, "hoy", cdmx(2026, 12, 8, 9))  # hoy va 1 de 2
+    assert calendario_feliz(diego, config, HOY).racha == 2
+    resolver(diego, "hoy2", cdmx(2026, 12, 8, 10))  # ya llegó
+    assert calendario_feliz(diego, config, HOY).racha == 3
+
+
+def test_racha_en_cero_si_ayer_no_llego(diego, config):
+    resolver_n(diego, date(2026, 12, 6), 2)
+    assert calendario_feliz(diego, config, HOY).racha == 0
+
+
+def test_racha_mas_larga_que_un_bloque(diego, config):
+    for i in range(10):
+        resolver_n(diego, HOY - timedelta(days=i), 2)
+    assert racha_feliz(diego, 2.0, HOY, bloque=3) == 10
+
+
 def test_el_panel_muestra_el_calendario_con_caritas(client, diego, config):
     from llaneros.fechas import hoy_cdmx, inicio_del_dia
 
@@ -107,7 +139,7 @@ def test_el_panel_muestra_el_calendario_con_caritas(client, diego, config):
     html = client.get("/").content.decode()
     assert "Calendario Feliz" in html
     assert "Día feliz de Diego" in html
-    assert "1 día feliz" in html
+    assert "racha: 1 día" in html
 
     parcial = client.get("/parciales/integrantes/").content.decode()
     assert "Día feliz de Diego" in parcial
