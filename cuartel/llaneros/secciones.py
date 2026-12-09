@@ -19,9 +19,13 @@ MARGEN_REUNION = timedelta(hours=2)
 def seccion_integrantes(config: Configuracion | None = None) -> dict:
     config = config or Configuracion.obtener()
     hoy = hoy_cdmx()
+    integrantes = list(Integrante.objects.activos())
     return {
         "config": config,
-        "tarjetas": [estadisticas.tarjeta(i, config, hoy) for i in Integrante.objects.activos()],
+        "hoy": hoy,
+        "tarjetas": [estadisticas.tarjeta(i, config, hoy) for i in integrantes],
+        "calendarios": [estadisticas.calendario_feliz(i, config, hoy) for i in integrantes],
+        "dias_semana": estadisticas.DIAS_SEMANA,
         "ritmo_cf": estadisticas.formatear_ritmo(config.ritmo_cf),
         "ritmo_alcumus": estadisticas.formatear_ritmo(config.ritmo_alcumus),
     }

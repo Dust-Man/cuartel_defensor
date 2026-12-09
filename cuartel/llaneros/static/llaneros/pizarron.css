@@ -96,6 +96,31 @@ a[data-rough="subrayado"] { text-decoration: none; display: inline-block; paddin
 .ritmos strong { font-weight: 700; }
 .integrantes > .nota--chica { margin-left: .5rem; }
 
+/* --- Calendario feliz ------------------------------------------------------ */
+.calendario-feliz__mes { font-size: 1.1rem; color: var(--tinta); margin-left: .4rem; }
+.calendarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 2rem 3.5rem;
+  padding: .4rem .5rem;
+}
+.calendario {
+  position: relative;
+  padding: .7rem .9rem .9rem;
+  max-width: 330px;
+  width: 100%;
+  justify-self: center;
+}
+.calendario__nombre { font-size: 1.3rem; line-height: 1.1; margin-bottom: .3rem; }
+.calendario__cuenta { font-size: .95rem; color: var(--verde); white-space: nowrap; }
+.calendario__mes { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
+.calendario__mes th { font-size: .85rem; font-weight: 400; color: #777; padding-bottom: .15rem; }
+.dia { height: 2.1rem; font-size: 1rem; padding: 0; vertical-align: middle; }
+.dia--futuro { color: #bbb; }
+.dia--hoy { outline: 2px dashed var(--azul); outline-offset: -3px; border-radius: 40% 55% 45% 60%; }
+.carita--dia { width: 2rem; height: 2rem; display: block; margin: 0 auto; overflow: visible; }
+.carita--dia g { stroke-width: 4.5; }
+
 /* --- Carrera ------------------------------------------------------------- */
 .pista-grid {
   --ancho-nombre: 5.2rem;
@@ -203,6 +228,7 @@ a[data-rough="subrayado"] { text-decoration: none; display: inline-block; paddin
   .relojes { display: flex; gap: 1.2rem; font-size: 1rem; }
   .objetivo { font-size: 1.5rem; }
   .tarjetas { grid-template-columns: 1fr; gap: 2.2rem; }
+  .calendarios { grid-template-columns: 1fr; gap: 1.6rem; }
   .ritmos { gap: .2rem 2rem; }
   .pista-grid { --ancho-nombre: 3.8rem; --ancho-meta: 0rem; padding-top: 2.6rem; padding-right: 1.6rem; }
   .pista-grid__meta { width: auto; right: .2rem; font-size: 1.8rem; top: 0; }

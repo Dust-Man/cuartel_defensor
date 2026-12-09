@@ -6,14 +6,18 @@ Definiciones (también se muestran en la interfaz):
 - Los problemas de otros jueces (`ProblemaExterno`) suman en el día que reportó el integrante.
 - Promedio diario = resueltos en los últimos 30 días (incluido hoy) / 30.
 - "Va en ritmo" = promedio de los últimos 7 días >= ritmo acordado.
+- Calendario feliz: un día es feliz si ese día se resolvieron al menos el ritmo
+  diario acordado (sin importar promedios de la semana o del mes).
 """
 
+import calendar
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
 from . import alcumus
-from .fechas import hoy_cdmx, inicio_del_dia, lunes_de, primero_del_mes
+from .fechas import fecha_cdmx, hoy_cdmx, inicio_del_dia, lunes_de, primero_del_mes
 from .models import Configuracion, Integrante, ParticipacionContest
 from .rangos import Rango, rango_de
 
@@ -93,6 +97,73 @@ def tarjeta(integrante: Integrante, config: Configuracion, hoy: date | None = No
         alcumus_en_ritmo=alc_7 / DIAS_RITMO >= ritmo_alc,
         cumple_hoy=ritmo_cf > 0 and resueltos_hoy >= ritmo_cf,
     )
+
+
+# --- Calendario feliz ---------------------------------------------------------
+
+DIAS_SEMANA = ("Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do")
+
+
+def resueltos_por_dia(integrante: Integrante, desde: date, hasta: date) -> Counter:
+    """{fecha CDMX: resueltos} entre `desde` y `hasta` (Codeforces + otros jueces).
+
+    Se agrupa en Python para que el corte del día sea CDMX igual en SQLite y Postgres.
+    """
+    conteo = Counter(
+        fecha_cdmx(momento)
+        for momento in integrante.resueltos.filter(
+            primer_ac__gte=inicio_del_dia(desde),
+            primer_ac__lt=inicio_del_dia(hasta + timedelta(days=1)),
+        ).values_list("primer_ac", flat=True)
+    )
+    conteo.update(
+        integrante.externos.filter(fecha__gte=desde, fecha__lte=hasta).values_list("fecha", flat=True)
+    )
+    return conteo
+
+
+@dataclass
+class DiaCalendario:
+    fecha: date
+    resueltos: int
+    feliz: bool
+    es_hoy: bool
+    futuro: bool
+
+
+@dataclass
+class CalendarioFeliz:
+    integrante: Integrante
+    semanas: list[list[DiaCalendario | None]]  # semanas de lunes a domingo; None = otro mes
+    felices: int
+
+
+def calendario_feliz(integrante: Integrante, config: Configuracion, hoy: date | None = None) -> CalendarioFeliz:
+    """El mes en curso de un integrante, marcando los días en que cumplió el ritmo diario."""
+    hoy = hoy or hoy_cdmx()
+    ritmo = float(config.ritmo_cf)
+    inicio = primero_del_mes(hoy)
+    fin = date(hoy.year, hoy.month, calendar.monthrange(hoy.year, hoy.month)[1])
+    conteo = resueltos_por_dia(integrante, inicio, min(hoy, fin))
+
+    semanas = []
+    for semana in calendar.Calendar(firstweekday=0).monthdatescalendar(hoy.year, hoy.month):
+        fila = []
+        for dia in semana:
+            if dia.month != hoy.month:
+                fila.append(None)
+                continue
+            resueltos = conteo.get(dia, 0)
+            fila.append(DiaCalendario(
+                fecha=dia,
+                resueltos=resueltos,
+                feliz=ritmo > 0 and dia <= hoy and resueltos >= ritmo,
+                es_hoy=dia == hoy,
+                futuro=dia > hoy,
+            ))
+        semanas.append(fila)
+    felices = sum(1 for fila in semanas for d in fila if d and d.feliz)
+    return CalendarioFeliz(integrante, semanas, felices)
 
 
 # --- Carrera al rango meta ---------------------------------------------------

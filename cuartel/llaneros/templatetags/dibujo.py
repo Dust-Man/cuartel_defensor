@@ -164,6 +164,18 @@ def carita(nombre: str, expresion: str = "normal", celebra: bool = False) -> str
 
 
 @register.simple_tag
+def carita_dia(nombre: str, fecha) -> str:
+    """Carita feliz verde para el calendario: la cabeza del integrante, con gesto que varía por día."""
+    forma = _rng("muneco", nombre)
+    gestos = _rng("cara", nombre, "feliz", fecha)
+    cx, cy, r = 50, 50, forma.uniform(30, 34)
+    caminos = [_cabeza(cx, cy, r, forma)]
+    caminos += _cara(cx, cy, r, "feliz", gestos)
+    # viewBox recortado a la cabeza: en una celda chica, la cara llena el espacio.
+    return _svg("12 12 76 76", caminos, f"Día feliz de {nombre}", "carita carita--dia", color=VERDE)
+
+
+@register.simple_tag
 def palomita(ok: bool, semilla: str = "") -> str:
     """Palomita verde o tache rojo dibujados a mano."""
     rng = _rng("marca", semilla, ok)

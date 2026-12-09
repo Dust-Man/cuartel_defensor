@@ -51,11 +51,40 @@
       {% endfor %}
     </div>
 
+    {% if calendarios %}
+    <h2 class="titulo-seccion">Calendario Feliz <span class="calendario-feliz__mes">{{ hoy|date:"F Y" }}</span></h2>
+    <div class="calendarios">
+      {% for c in calendarios %}
+      <article class="calendario" data-rough="caja" data-seed="calendario-{{ c.integrante.pk }}">
+        <h3 class="calendario__nombre">{{ c.integrante.nombre }}
+          <span class="calendario__cuenta">{% if c.felices == 1 %}1 día feliz{% else %}{{ c.felices }} días felices{% endif %}</span></h3>
+        <table class="calendario__mes">
+          <thead><tr>{% for d in dias_semana %}<th scope="col">{{ d }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for semana in c.semanas %}
+            <tr>
+              {% for dia in semana %}
+              {% if dia %}
+              <td class="dia{% if dia.feliz %} dia--feliz{% endif %}{% if dia.es_hoy %} dia--hoy{% endif %}{% if dia.futuro %} dia--futuro{% endif %}"
+                  {% if not dia.futuro %}title="{{ dia.fecha|date:'j \d\e F' }}: {{ dia.resueltos }} resuelto{{ dia.resueltos|pluralize }}"{% endif %}>
+                {% if dia.feliz %}{% carita_dia c.integrante.nombre dia.fecha %}{% else %}{{ dia.fecha.day }}{% endif %}
+              </td>
+              {% else %}<td class="dia dia--vacio"></td>{% endif %}
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </article>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     <div class="ritmos">
       <p>Ritmo promedio diario acordado: <strong>{{ ritmo_cf }}</strong></p>
       <p>Ritmo Alcumus: <strong>{{ ritmo_alcumus }}</strong></p>
     </div>
-    <p class="nota nota--chica">Resueltos = Codeforces + otros jueces reportados. Promedio diario = resueltos en los últimos 30 días ÷ 30. La palomita compara el promedio de los últimos 7 días con el ritmo acordado.</p>
+    <p class="nota nota--chica">Resueltos = Codeforces + otros jueces reportados. Promedio diario = resueltos en los últimos 30 días ÷ 30. La palomita compara el promedio de los últimos 7 días con el ritmo acordado. En el calendario feliz, un día tiene carita si ese día se resolvió al menos el ritmo diario acordado.</p>
   </section>
   {% endpartialdef %}
 
