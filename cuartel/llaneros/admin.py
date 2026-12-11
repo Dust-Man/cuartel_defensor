@@ -10,6 +10,7 @@ from .models import (
     ParticipacionContest,
     ProblemaExterno,
     ProblemaResuelto,
+    Recomendacion,
     Recurso,
     RegistroAlcumus,
     Reunion,
@@ -99,4 +100,12 @@ class ProblemaExternoAdmin(admin.ModelAdmin):
     list_filter = ("integrante", "juez", "recomendado", "origen")
     search_fields = ("url", "juez")
     date_hierarchy = "fecha"
+    readonly_fields = ("juez", "creado")
+
+
+@admin.register(Recomendacion)
+class RecomendacionAdmin(admin.ModelAdmin):
+    list_display = ("integrante", "juez", "url", "comentario", "creado")
+    list_filter = ("integrante", "juez")
+    search_fields = ("url", "juez", "comentario")
     readonly_fields = ("juez", "creado")

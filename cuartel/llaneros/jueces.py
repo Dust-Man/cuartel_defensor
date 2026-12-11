@@ -82,6 +82,8 @@ def lo_cuenta_el_sync(url: str) -> bool:
 def detectar_juez(url: str) -> str:
     if es_codeforces_edu(url):
         return "Codeforces EDU"
+    if es_codeforces(url):
+        return "Codeforces"
     host = _host(url)
     for dominio, nombre in JUECES.items():
         if _coincide(host, dominio):
@@ -100,9 +102,12 @@ def etiqueta_problema(url: str) -> str:
     if not segmentos:
         return _host(url) or url
     ultimo = segmentos[-1]
-    # .../contest/273169/problem/A (EDU, gym) -> "273169A"
+    # .../contest/273169/problem/A (Codeforces, EDU, gym) -> "273169A"
     if len(segmentos) >= 4 and segmentos[-2] == "problem" and segmentos[-4] in ("contest", "gym"):
         return f"{segmentos[-3]}{ultimo}"
+    # codeforces.com/problemset/problem/1850/A -> "1850A"
+    if len(segmentos) >= 4 and segmentos[-3] == "problem" and segmentos[-4] == "problemset":
+        return f"{segmentos[-2]}{ultimo}"
     if (ultimo.isdigit() or len(ultimo) <= 2) and len(segmentos) > 1:
         return f"{segmentos[-2]}/{ultimo}"
     return ultimo

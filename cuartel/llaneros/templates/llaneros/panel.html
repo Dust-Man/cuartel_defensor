@@ -138,8 +138,11 @@
     <ul class="recursos">
       {% for p in recomendados %}
       <li>
-        <a href="{{ p.url }}" target="_blank" rel="noopener" data-rough="subrayado" data-seed="recomendado-{{ p.pk }}">{{ p.juez }} · {{ p.etiqueta }}</a>
-        <span class="nota nota--chica">lo recomienda {{ p.integrante.nombre }}, {{ p.fecha|date:"j \d\e F" }}</span>
+        <a href="{{ p.url }}" target="_blank" rel="noopener" data-rough="subrayado" data-seed="recomendado-{{ forloop.counter }}-{{ p.etiqueta }}">{{ p.juez }} · {{ p.etiqueta }}</a>
+        <span class="nota nota--chica">lo recomienda{{ p.nombres|length|pluralize:"n" }} {{ p.quienes }}, {{ p.fecha|date:"j \d\e F" }}</span>
+        {% for nombre, comentario in p.comentarios %}
+        <div class="recomendado__comentario"><q>{{ comentario }}</q> <span class="nota">— {{ nombre }}</span></div>
+        {% endfor %}
       </li>
       {% endfor %}
     </ul>

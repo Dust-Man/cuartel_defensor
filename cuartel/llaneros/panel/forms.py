@@ -7,6 +7,7 @@ from llaneros.models import (
     ContestManual,
     Integrante,
     ProblemaExterno,
+    Recomendacion,
     Recurso,
     Reunion,
     TemaSemana,
@@ -193,3 +194,41 @@ class ProblemaExternoAdminForm(forms.ModelForm):
         if self.instance.pk is None:
             self.instance.origen = "admin"
         return super().save(commit)
+
+
+class RecomendacionForm(forms.ModelForm):
+    """Recomendar un problema desde el enlace personal: el integrante viene del token."""
+
+    class Meta:
+        model = Recomendacion
+        fields = ["url", "comentario"]
+        labels = {"comentario": "¿Por qué lo recomiendas? (opcional)"}
+        widgets = {
+            "url": forms.URLInput(attrs={"placeholder": "https://codeforces.com/problemset/problem/1850/A"}),
+            "comentario": forms.TextInput(attrs={"placeholder": "Buen ejercicio de búsqueda binaria"}),
+        }
+
+    def __init__(self, *args, integrante, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.integrante = integrante
+
+    def clean_url(self):
+        url = normalizar_url(self.cleaned_data["url"])
+        if Recomendacion.objects.filter(integrante=self.integrante, url=url).exists():
+            raise forms.ValidationError("Ya habías recomendado este problema.")
+        return url
+
+    def save(self, commit=True):
+        self.instance.integrante = self.integrante
+        return super().save(commit)
+
+
+class RecomendacionAdminForm(forms.ModelForm):
+    """Edición desde /panel/ (la unicidad integrante+enlace la valida el modelo)."""
+
+    class Meta:
+        model = Recomendacion
+        fields = ["integrante", "url", "comentario"]
+
+    def clean_url(self):
+        return normalizar_url(self.cleaned_data["url"])

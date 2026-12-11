@@ -1,0 +1,64 @@
+{% extends "llaneros/base.html" %}
+{% load dibujo %}
+
+{% block titulo %}Recomendar un problema · {{ integrante.nombre }}{% endblock %}
+{% block estilos %}<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">{% endblock %}
+
+{% block contenido %}
+<main class="hoja hoja--angosta">
+  <h1 class="titulo-seccion">¡Hola, {{ integrante.nombre }}!</h1>
+  <p>¿Viste un problema que vale la pena? Recomiéndalo al equipo: aparece en "Problemas Recomendados" del panel.
+    Sirve cualquier juez, Codeforces incluido. <span class="nota">No suma a tus resueltos.</span></p>
+  <div class="reporte__muneco">{% muneco integrante.nombre "feliz" %}</div>
+
+  {% partialdef formulario inline %}
+  <section id="recomendar" class="tarjeta-panel" data-rough="caja" data-seed="recomendar-{{ integrante.pk }}">
+    <form method="post" action="{% url 'recomendar_problema' integrante.token_reporte %}" class="form-columna"
+          hx-post="{% url 'recomendar_problema' integrante.token_reporte %}" hx-target="#recomendar" hx-swap="outerHTML">
+      {% csrf_token %}
+      <label class="campo{% if form.url.errors %} campo--error{% endif %}">
+        <span class="campo__etiqueta">Enlace al problema</span>
+        {{ form.url }}
+        {% for e in form.url.errors %}<small class="rojo">{{ e }}</small>{% endfor %}
+      </label>
+
+      <label class="campo{% if form.comentario.errors %} campo--error{% endif %}">
+        <span class="campo__etiqueta">{{ form.comentario.label }}</span>
+        {{ form.comentario }}
+        {% for e in form.comentario.errors %}<small class="rojo">{{ e }}</small>{% endfor %}
+      </label>
+
+      <div class="botones">
+        <button type="submit">★ Recomendar</button>
+        {% if mensaje %}<span class="verde guardado">{{ mensaje }}</span>{% endif %}
+      </div>
+    </form>
+
+    <h2 class="subtitulo">Tus recomendaciones</h2>
+    {% if mias %}
+    <ul class="lista-externos">
+      {% for r in mias %}
+      <li>
+        <span class="nota">{{ r.creado|date:"D j/m" }}</span>
+        <a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.juez }} · {{ r.etiqueta }}</a>
+        {% if r.comentario %}<q class="nota">{{ r.comentario }}</q>{% endif %}
+        <button type="button" class="boton-chico secundario"
+                hx-post="{% url 'quitar_recomendacion' integrante.token_reporte r.pk %}"
+                hx-confirm="¿Quitar la recomendación de {{ r.etiqueta }}?" hx-target="#recomendar" hx-swap="outerHTML">quitar</button>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="nota">Todavía no recomiendas nada.</p>
+    {% endif %}
+  </section>
+  {% endpartialdef %}
+
+  <p class="nota nota--chica">
+    Este enlace es personal: no lo compartas. ·
+    <a href="{% url 'reportar_alcumus' integrante.token_reporte %}">Reportar Alcumus</a> ·
+    <a href="{% url 'reportar_jueces' integrante.token_reporte %}">Reportar problemas de otros jueces</a> ·
+    <a href="{% url 'panel_publico' %}">Ver el panel del equipo</a>
+  </p>
+</main>
+{% endblock %}

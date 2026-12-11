@@ -9,6 +9,7 @@
   <a href="#tema">Tema</a> ·
   <a href="#alcumus">Alcumus</a> ·
   <a href="#crud-externos">Otros jueces</a> ·
+  <a href="#crud-recomendaciones">Recomendaciones</a> ·
   <a href="#crud-reuniones">Reuniones</a> ·
   <a href="#crud-contests">Contests</a>
 </nav>
@@ -179,6 +180,8 @@
     <p class="nota nota--chica">Un contest fijado a mano, activo y futuro, se muestra en lugar del próximo de Codeforces.</p>
     {% elif s.entidad.clave == "externos" %}
     <p class="nota nota--chica">Se muestran los 50 más recientes. Suman a los resueltos del día indicado; los recomendados aparecen en el panel público.</p>
+    {% elif s.entidad.clave == "recomendaciones" %}
+    <p class="nota nota--chica">Se muestran las 50 más recientes. No suman a los resueltos; aparecen en "Problemas Recomendados" del panel público. Borra aquí las que no deban mostrarse.</p>
     {% endif %}
   </section>
   {% endif %}

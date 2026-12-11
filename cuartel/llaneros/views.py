@@ -8,8 +8,8 @@ from django.views.decorators.http import require_POST
 
 from . import secciones
 from .fechas import hoy_cdmx
-from .models import Integrante, ProblemaExterno, RegistroAlcumus, TemaSemana
-from .panel.forms import AlcumusForm, ProblemaExternoReporteForm
+from .models import Integrante, ProblemaExterno, Recomendacion, RegistroAlcumus, TemaSemana
+from .panel.forms import AlcumusForm, ProblemaExternoReporteForm, RecomendacionForm
 from .panel.views import guardar_alcumus
 
 DIAS_AUTORREPORTE = 7
@@ -145,3 +145,41 @@ def quitar_problema_externo(request, token, pk):
     form = ProblemaExternoReporteForm(integrante=integrante, dias_permitidos=permitidos,
                                       initial={"fecha": hoy_cdmx()})
     return _render_jueces(request, _contexto_jueces(integrante, form, mensaje))
+
+
+# --- Recomendar un problema --------------------------------------------------------
+
+
+def _render_recomendar(request, integrante, form, mensaje=""):
+    contexto = {
+        "integrante": integrante,
+        "form": form,
+        "mias": integrante.recomendaciones.all(),
+        "mensaje": mensaje,
+    }
+    plantilla = "llaneros/recomendar.html#formulario" if request.htmx else "llaneros/recomendar.html"
+    return render(request, plantilla, contexto)
+
+
+@never_cache
+def recomendar_problema(request, token):
+    """Enlace personal para recomendar un problema de cualquier juez (no suma a los resueltos)."""
+    integrante = _integrante_por_token(token)
+    form = RecomendacionForm(integrante=integrante)
+    mensaje = ""
+    if request.method == "POST":
+        form = RecomendacionForm(request.POST, integrante=integrante)
+        if form.is_valid():
+            recomendacion = form.save()
+            mensaje = f"¡Recomendado! {recomendacion.juez} · {recomendacion.etiqueta}"
+            form = RecomendacionForm(integrante=integrante)
+    return _render_recomendar(request, integrante, form, mensaje)
+
+
+@never_cache
+@require_POST
+def quitar_recomendacion(request, token, pk):
+    """El integrante puede quitar sus recomendaciones cuando quiera."""
+    integrante = _integrante_por_token(token)
+    get_object_or_404(Recomendacion, pk=pk, integrante=integrante).delete()
+    return _render_recomendar(request, integrante, RecomendacionForm(integrante=integrante), "Quitada.")

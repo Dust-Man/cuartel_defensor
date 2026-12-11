@@ -285,3 +285,44 @@ class ProblemaExterno(models.Model):
         from .jueces import etiqueta_problema
 
         return etiqueta_problema(self.url)
+
+
+class Recomendacion(models.Model):
+    """Problema que un integrante recomienda al equipo, de cualquier juez (Codeforces incluido).
+
+    No suma a los resueltos: solo aparece en "Problemas Recomendados" del panel público.
+    """
+
+    integrante = models.ForeignKey(Integrante, on_delete=models.CASCADE, related_name="recomendaciones")
+    url = models.URLField("enlace al problema", max_length=500)
+    juez = models.CharField(max_length=60, blank=True)
+    comentario = models.CharField("¿por qué lo recomienda?", max_length=200, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "recomendación"
+        verbose_name_plural = "recomendaciones"
+        ordering = ["-creado"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["integrante", "url"],
+                name="recomendacion_unica",
+                violation_error_message="Este integrante ya recomendó ese problema.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.integrante} · {self.etiqueta}"
+
+    def save(self, *args, **kwargs):
+        from .jueces import detectar_juez, normalizar_url
+
+        self.url = normalizar_url(self.url)
+        self.juez = detectar_juez(self.url)
+        super().save(*args, **kwargs)
+
+    @property
+    def etiqueta(self) -> str:
+        from .jueces import etiqueta_problema
+
+        return etiqueta_problema(self.url)

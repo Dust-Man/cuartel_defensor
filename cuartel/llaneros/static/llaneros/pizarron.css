@@ -395,6 +395,20 @@ button.htmx-request::after { content: "…"; }
 .lista-externos li { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; margin: .35rem 0; }
 .stats .nota--externos { font-size: .9rem; }
 .recomendados .nota--chica { margin-left: .4rem; }
+.recomendado__comentario { font-size: .95rem; margin: .1rem 0 0 1.2rem; }
+.boton-recomendar { margin: 1.2rem 0 .6rem; }
+a.boton-link {
+  display: inline-block;
+  color: var(--tinta);
+  background: #fff;
+  border: 2px solid var(--tinta);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: .35rem 1.1rem;
+  font-size: 1.1rem;
+  text-decoration: none;
+  transition: transform .08s;
+}
+a.boton-link:hover { transform: rotate(-1deg) scale(1.03); }
 .copiable-etiquetado { display: flex; align-items: center; gap: .4rem; margin: .1rem 0; font-size: .8rem; }
 .copiable-etiquetado .nota { width: 5.5rem; flex: none; text-align: right; }
 .copiable-etiquetado .copiable { width: 11rem; }

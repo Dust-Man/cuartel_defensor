@@ -43,6 +43,8 @@ def test_normalizar_url(url, esperada):
         ("https://juez.desconocido.mx/p/7", "juez.desconocido.mx", "p/7"),
         ("https://codeforces.com/edu/course/2/lesson/4/1/practice/contest/273169/problem/A",
          "Codeforces EDU", "273169A"),
+        ("https://codeforces.com/problemset/problem/1850/A", "Codeforces", "1850A"),
+        ("https://codeforces.com/contest/1850/problem/B", "Codeforces", "1850B"),
     ],
 )
 def test_juez_y_etiqueta(url, juez, etiqueta):

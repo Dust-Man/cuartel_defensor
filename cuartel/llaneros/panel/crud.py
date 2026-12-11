@@ -18,10 +18,18 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from llaneros.models import ContestManual, Integrante, ProblemaExterno, Recurso, Reunion, TemaSemana
+from llaneros.models import ContestManual, Integrante, ProblemaExterno, Recomendacion, Recurso, Reunion, TemaSemana
+from llaneros.fechas import CDMX
 from llaneros.rangos import color_rango
 
-from .forms import ContestManualForm, IntegranteForm, ProblemaExternoAdminForm, RecursoForm, ReunionForm
+from .forms import (
+    ContestManualForm,
+    IntegranteForm,
+    ProblemaExternoAdminForm,
+    RecomendacionAdminForm,
+    RecursoForm,
+    ReunionForm,
+)
 
 
 @dataclass
@@ -102,7 +110,7 @@ def _acciones_integrante(i: Integrante) -> list[dict]:
     return [{
         "texto": "Nuevos enlaces",
         "url": reverse("panel:regenerar_token", args=[i.pk]),
-        "confirmar": f"Los enlaces actuales de {i.nombre} (Alcumus y otros jueces) dejarán de funcionar. ¿Continuar?",
+        "confirmar": f"Los enlaces actuales de {i.nombre} (Alcumus, otros jueces y recomendar) dejarán de funcionar. ¿Continuar?",
     }]
 
 
@@ -122,6 +130,7 @@ INTEGRANTES = Entidad(
         ("Enlaces de reporte", lambda i: Celda(copiables=[
             ("Alcumus", reverse("reportar_alcumus", args=[i.token_reporte])),
             ("Otros jueces", reverse("reportar_jueces", args=[i.token_reporte])),
+            ("Recomendar", reverse("recomendar_problema", args=[i.token_reporte])),
         ])),
     ],
     acciones=_acciones_integrante,
@@ -198,4 +207,23 @@ EXTERNOS = Entidad(
     texto_agregar="Agregar problema",
 )
 
-ENTIDADES = {e.clave: e for e in (INTEGRANTES, REUNIONES, CONTESTS, RECURSOS, EXTERNOS)}
+RECOMENDACIONES = Entidad(
+    clave="recomendaciones",
+    titulo="Recomendaciones",
+    modelo=Recomendacion,
+    formulario=RecomendacionAdminForm,
+    orden=("-creado",),
+    limite=50,
+    relacionados=("integrante",),
+    columnas=[
+        ("Día", lambda r: Celda(r.creado.astimezone(CDMX).strftime("%d/%m/%Y"))),
+        ("Integrante", lambda r: Celda(r.integrante.nombre)),
+        ("Problema", lambda r: Celda(f"{r.juez} · {r.etiqueta}", enlace=r.url)),
+        ("Comentario", lambda r: Celda(r.comentario or "—", clase="" if r.comentario else "nota")),
+    ],
+    texto_vacio="Nadie ha recomendado problemas todavía.",
+    texto_agregar="Agregar recomendación",
+    confirmar_borrado="¿Quitar esta recomendación del panel público?",
+)
+
+ENTIDADES = {e.clave: e for e in (INTEGRANTES, REUNIONES, CONTESTS, RECURSOS, EXTERNOS, RECOMENDACIONES)}

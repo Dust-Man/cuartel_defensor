@@ -42,6 +42,7 @@
   </section>
   {% endpartialdef %}
 
+  <p class="boton-recomendar"><a class="boton-link" href="{% url 'recomendar_problema' integrante.token_reporte %}">★ Recomendar un problema</a></p>
   <p class="nota nota--chica">Este enlace es personal: no lo compartas. Si se filtra, pide uno nuevo.
     · <a href="{% url 'reportar_jueces' integrante.token_reporte %}">Reportar problemas de otros jueces</a>
     · <a href="{% url 'panel_publico' %}">Ver el panel del equipo</a></p>

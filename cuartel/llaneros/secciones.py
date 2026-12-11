@@ -4,11 +4,21 @@ Cada función devuelve el contexto de un partial; la página completa los junta.
 Así el render inicial y los refrescos de HTMX usan exactamente lo mismo.
 """
 
-from datetime import timedelta
+from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from . import estadisticas
-from .fechas import ahora, hoy_cdmx
-from .models import Configuracion, ContestCF, ContestManual, Integrante, ProblemaExterno, Reunion, TemaSemana
+from .fechas import ahora, fecha_cdmx, hoy_cdmx
+from .models import (
+    Configuracion,
+    ContestCF,
+    ContestManual,
+    Integrante,
+    ProblemaExterno,
+    Recomendacion,
+    Reunion,
+    TemaSemana,
+)
 
 RECOMENDADOS_A_MOSTRAR = 8
 
@@ -79,13 +89,51 @@ def tema_actual() -> TemaSemana | None:
     )
 
 
-def recomendados() -> list[ProblemaExterno]:
-    """Los problemas de otros jueces más recientes que algún integrante activo recomendó."""
-    return list(
-        ProblemaExterno.objects.filter(recomendado=True, integrante__activo=True)
-        .select_related("integrante")
-        .order_by("-fecha", "-creado")[:RECOMENDADOS_A_MOSTRAR]
-    )
+@dataclass
+class ProblemaRecomendado:
+    url: str
+    juez: str
+    etiqueta: str
+    fecha: date  # la recomendación más reciente
+    nombres: list[str] = field(default_factory=list)
+    comentarios: list[tuple[str, str]] = field(default_factory=list)  # (nombre, comentario)
+
+    @property
+    def quienes(self) -> str:
+        """'Diego', 'Diego y Carlos', 'Daniel, Diego y Carlos'."""
+        if len(self.nombres) <= 1:
+            return "".join(self.nombres)
+        return ", ".join(self.nombres[:-1]) + " y " + self.nombres[-1]
+
+
+def recomendados() -> list[ProblemaRecomendado]:
+    """Lo más reciente que recomendaron los integrantes activos.
+
+    Junta las recomendaciones directas (botón "Recomendar un problema") con los
+    problemas de otros jueces marcados como recomendados. Si varios recomiendan
+    el mismo enlace, sale una sola vez con todos los nombres.
+    """
+    entradas = [
+        (r.creado, fecha_cdmx(r.creado), r.integrante.nombre, r.url, r.juez, r.etiqueta, r.comentario)
+        for r in Recomendacion.objects.filter(integrante__activo=True).select_related("integrante")
+    ] + [
+        (p.creado, p.fecha, p.integrante.nombre, p.url, p.juez, p.etiqueta, "")
+        for p in ProblemaExterno.objects.filter(recomendado=True, integrante__activo=True).select_related("integrante")
+    ]
+    entradas.sort(key=lambda e: (e[1], e[0]), reverse=True)
+
+    por_url: dict[str, ProblemaRecomendado] = {}
+    for _, fecha, nombre, url, juez, etiqueta, comentario in entradas:
+        problema = por_url.get(url)
+        if problema is None:
+            if len(por_url) == RECOMENDADOS_A_MOSTRAR:
+                continue
+            problema = por_url[url] = ProblemaRecomendado(url, juez, etiqueta, fecha)
+        if nombre not in problema.nombres:
+            problema.nombres.append(nombre)
+        if comentario:
+            problema.comentarios.append((nombre, comentario))
+    return list(por_url.values())
 
 
 def seccion_contests() -> dict:

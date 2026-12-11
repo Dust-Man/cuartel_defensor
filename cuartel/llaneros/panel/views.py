@@ -50,7 +50,7 @@ def inicio(request):
     contexto.update(_contexto_alcumus(request.GET.get("semana")))
     contexto.update(_contexto_sync())
     contexto["secciones_crud"] = [
-        _contexto_crud(ENTIDADES[clave]) for clave in ("integrantes", "externos", "reuniones", "contests")
+        _contexto_crud(ENTIDADES[clave]) for clave in ("integrantes", "externos", "recomendaciones", "reuniones", "contests")
     ]
     return render(request, INICIO, contexto)
 
